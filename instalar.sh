@@ -13,7 +13,7 @@ cd "$(dirname "$(readlink -f "$0")")"
 sha256sum -c --quiet bin/SHA256SUMS || { di "El programa no coincide con su suma; no instalo nada." "The program does not match its checksum; nothing was installed."; exit 1; }
 install -d -m 755 /opt/de-umber-finch
 install -m 755 bin/de-umber-finch packaging/avisar.sh /opt/de-umber-finch/
-install -m 644 ventana.py LICENSE NOTICE docs/HALLAZGOS.md /opt/de-umber-finch/
+install -m 644 ventana.py LICENSE NOTICE docs/HALLAZGOS.md docs/FINDINGS.md /opt/de-umber-finch/
 install -Dm 644 packaging/de-umber-finch.policy /usr/share/polkit-1/actions/de-umber-finch.policy
 install -Dm 644 packaging/de-umber-finch.desktop /usr/share/applications/de-umber-finch.desktop
 install -d -m 755 /usr/local/bin

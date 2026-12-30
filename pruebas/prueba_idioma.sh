@@ -53,4 +53,7 @@ limpio() { sed -E "s#$t[^ ]*##g; s/de-umber-finch//g; s/De-Umber Finch//g; s/rec
 limpio "$t/en/salida.txt" | grep -inE "$ESP" | tee "$t/quedo.txt" | head; dice "en inglés no queda español" "$(wc -l < "$t/quedo.txt")" 0
 dice "control: el filtro sí encuentra español" "$([ "$(limpio "$t/es/salida.txt" | grep -icE "$ESP")" -gt 50 ] && echo si)" si
 dice "los recibos guardados no dependen del idioma" "$(grep -ohE '"(accion|resultado)":"[a-z]+"' "$t/en/log/recibos.jsonl" | md5sum)" "$(grep -ohE '"(accion|resultado)":"[a-z]+"' "$t/es/log/recibos.jsonl" | md5sum)"
+# Los hallazgos en los dos idiomas: mismas tablas, versiones, huellas y nombres de archivo.
+datos() { grep -oE '[0-9a-f]{8}…|[0-9]+\.[0-9]+\.[0-9]+|20[0-9]{2}-[0-9]{2}-[0-9]{2}( [0-9:]{5})?|[0-9]+ bytes|umber[-F][A-Za-z0-9.-]+' "$aqui/../docs/$1" | sort; grep -c '^|' "$aqui/../docs/$1"; grep -c '^#' "$aqui/../docs/$1"; }
+dice "HALLAZGOS y FINDINGS traen los mismos datos" "$(diff <(datos HALLAZGOS.md) <(datos FINDINGS.md) >&2 && echo igual)" igual
 echo "$((n-f)) de $n correctas"; [ "$f" = 0 ]

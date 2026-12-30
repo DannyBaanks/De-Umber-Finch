@@ -95,7 +95,7 @@ pub fn correr(io: Io, a: Allocator, w: *Io.Writer, casa: []const u8, registros: 
         \\  - What data was sent. The app keeps no copy of the report, part of it is encrypted, and the server chooses what to ask for.
         \\  - Whether someone deleted the marks, or whether it ran through the "grant" path, which leaves no permission mark.
         \\  - What happened for other users of this computer, or on your phone.
-        \\  What it could collect, compared with what Anthropic declared: HALLAZGOS.md (in Spanish)
+        \\  What it could collect, compared with what Anthropic declared: FINDINGS.md
         \\
     ));
     return codigo;

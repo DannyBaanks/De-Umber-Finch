@@ -1,5 +1,7 @@
 # Umber Finch: qué se puede demostrar
 
+[In English](FINDINGS.md)
+
 Análisis del 2026-12-30 sobre los paquetes oficiales de Claude Desktop para Linux amd64. El lanzador analizado es el de 19.56994.1.
 Comparado con el [comunicado de Anthropic](https://support.claude.com/en/articles/19289096-removing-a-fraud-prevention-test-from-claude), leído el 2026-12-30.
 Este documento dice qué se recoge. A propósito no explica cómo falsificarlo.

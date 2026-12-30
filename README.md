@@ -88,9 +88,9 @@ You need Ubuntu 24.04 on a 64-bit PC (x86_64). To uninstall: `sudo ./desinstalar
 - **Try updating first.** Recent versions of Claude Desktop no longer include it.
 - **Optional alerts:** `sudo ./instalar.sh --avisar` scans Claude Desktop whenever apt changes it, and notifies you if it finds the module. It never removes anything by itself. `--sin-aviso` turns alerts off.
 - **Having the file doesn’t mean it ran.** “It asked the server for permission” doesn’t mean it collected anything either.
-- **It can’t tell you what data left your PC.** It doesn’t use the network, decrypt the module or send fake data.
+- **It can’t tell you what data left your PC.** What the code *could* collect, compared with what Anthropic declared, is in the [findings](docs/FINDINGS.md), along with [our own mistakes](docs/FINDINGS.md#our-mistakes). The tool doesn’t use the network, decrypt the module or send fake data.
 
-Everything the tool shows is in English unless your system is in Spanish: the window, the detailed report and the command line. The [guide](docs/GUIA.md) and the [findings](docs/HALLAZGOS.md) are in Spanish for now.
+Everything the tool shows is in English unless your system is in Spanish: the window, the detailed report and the command line. The [guide](docs/GUIA.md) is in Spanish for now.
 
 From a terminal, without installing:
 
