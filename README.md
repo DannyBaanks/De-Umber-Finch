@@ -1,5 +1,7 @@
 # De-Umber Finch
 
+[In English](#in-english)
+
 Un botón para Linux. **Escanear:** te dice si tu Claude Desktop trae Umber Finch y si hay señales de que se ejecutó. **Quitar:** lo apaga y lo vacía. Se puede deshacer.
 
 ![La ventana de De-Umber Finch: escanear, quitar y quitado](docs/capturas/ventana.png)
@@ -16,7 +18,9 @@ cd De-Umber-Finch
 sudo ./instalar.sh
 ```
 
-Ábrelo desde tus aplicaciones. Para quitarlo: `sudo ./desinstalar.sh`.
+Ábrelo desde tus aplicaciones. Para quitarlo: `sudo ./desinstalar.sh`. La ventana sale en español o en inglés, según tu sistema.
+
+**¿Quieres que te avise?** Una actualización de Claude Desktop puede traerlo de vuelta. Con `sudo ./instalar.sh --avisar`, apt lo revisa cuando Claude Desktop cambie y te muestra una notificación si lo encuentra. Es opcional y solo avisa: quitarlo lo decides tú. Para apagarlo: `sudo ./instalar.sh --sin-aviso`.
 
 ¿Sin instalar? `bin/de-umber-finch forense` funciona solo, en cualquier Linux x86_64.
 
@@ -49,7 +53,7 @@ Huellas SHA-256, fechas y origen de cada paquete: [docs/versiones.tsv](docs/vers
 - **No descifra el módulo ni manda datos falsos.** No sirve para evadir controles antifraude.
 - **No usa la red** y no toca tu chat ni la telemetría normal de la app.
 - **No reconoce un módulo con otro nombre.** «Limpio» quiere decir que no están los rastros conocidos.
-- **No aguanta una actualización.** Si la app se actualiza, vuelve a escanear.
+- **No aguanta una actualización.** Si la app se actualiza, vuelve a escanear o usa el [aviso opcional](#instalar).
 - **No quita nada en macOS ni Windows.** Rompería la firma de la app. [Límites por sistema](docs/HALLAZGOS.md#límites-por-sistema).
 
 ## Cómo confiar en esto
@@ -69,7 +73,24 @@ Huellas SHA-256, fechas y origen de cada paquete: [docs/versiones.tsv](docs/vers
 
 ## In English
 
-One-button Linux tool that checks whether Claude Desktop ships the Umber Finch module, looks for local signs that it ran, and can disable it reversibly. It does not decrypt the module, spoof data or use the network. The interface is in Spanish for now.
+One button for Linux. **Scan** tells you if your Claude Desktop includes Umber Finch, a fraud detection module that Anthropic [tested and says it has turned off](https://support.claude.com/en/articles/19289096-removing-a-fraud-prevention-test-from-claude). It also looks for signs that it ran. **Remove** turns it off, and you can undo it.
+
+![The De-Umber Finch window: scan, remove and removed](docs/capturas/window-en.png)
+
+```
+git clone https://github.com/DannyBaanks/De-Umber-Finch
+cd De-Umber-Finch
+sudo ./instalar.sh
+```
+
+You need Ubuntu 24.04 on a 64-bit PC (x86_64). To uninstall: `sudo ./desinstalar.sh`.
+
+- **Try updating first.** Recent versions of Claude Desktop no longer include it.
+- **Optional alerts:** `sudo ./instalar.sh --avisar` scans Claude Desktop whenever apt changes it, and notifies you if it finds the module. It never removes anything by itself. `--sin-aviso` turns alerts off.
+- **Having the file doesn’t mean it ran.** “It asked the server for permission” doesn’t mean it collected anything either.
+- **It can’t tell you what data left your PC.** It doesn’t use the network, decrypt the module or send fake data.
+
+The window is in English unless your system is in Spanish. The command line, the detailed report and the [findings](docs/HALLAZGOS.md) are in Spanish for now.
 
 ## Licencia
 

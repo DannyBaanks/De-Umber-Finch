@@ -39,6 +39,20 @@ se la quita a la app entera. Además, solo arranca con una llave que entrega el 
 zig build --release=safe -Dtarget=x86_64-linux-musl -Dcpu=baseline
 ```
 
+### El aviso opcional de apt
+
+`sudo ./instalar.sh --avisar` pone `/etc/apt/apt.conf.d/90de-umber-finch`. Cuando apt termina, y solo si los paquetes internos de Claude Desktop cambiaron, corre `observar` como root.
+
+| Encuentra | Qué hace |
+|---|---|
+| El módulo, rastros desconocidos o un error | Una línea en la terminal y una notificación |
+| Nada, o ya lo habías quitado o permitido | Una línea en la terminal |
+
+- **No quita nada** y no hace fallar a apt, aunque el escaneo falle.
+- Recuerda lo último que revisó en `/var/lib/de-umber-finch/aviso-apt`, para no repetirse. El escaneo en sí no escribe.
+- Solo vigila `/usr/lib/claude-desktop`, el paquete oficial.
+- Se quita con `--sin-aviso` o con `desinstalar.sh`. Reinstalar sin opciones lo deja como estaba.
+
 ## Comandos
 
 Las salidas de abajo son reales, del 2026-12-30.
@@ -219,6 +233,7 @@ bash pruebas/prueba_solo_lectura.sh CARPETA         # escanear no escribe ni usa
 bash pruebas/prueba_sin_ajenos.sh                   # el repositorio no lleva componentes de Anthropic
 bash pruebas/revisar_version.sh VERSION CARPETA     # repite el análisis de un paquete oficial
 bash pruebas/prueba_ventana.sh  CARPETA             # la ventana real, con clics, en una pantalla virtual
+bash pruebas/prueba_aviso.sh CARPETA                # el aviso, con apt real en una jaula y un paquete de mentira
 bash pruebas/prueba_instalar.sh CARPETA             # instala y desinstala dentro de una jaula
 bash pruebas/prueba.sh APP_ASAR CARPETA             # bloqueo y restauración sobre una copia de tu app.asar
 node pruebas/sintetico.cjs LANZADOR.js [--rechazar | --sin-permiso] # el lanzador real contra un servidor falso
@@ -228,3 +243,4 @@ node pruebas/sintetico.cjs LANZADOR.js [--rechazar | --sin-permiso] # el lanzado
 de 19.56994.1 con `python3 -I pruebas/juez.py extraer APP_ASAR exports.sendUmberFinch LANZADOR.js`.
 
 **`NO PROBADO`:** la ventana de contraseña del sistema con una contraseña real. Las pruebas usan un `pkexec` falso que cancela.
+Tampoco la notificación del aviso en un escritorio real: la prueba anota a quién se la mandaría y con qué texto. `IDIOMA=en_US.UTF-8` prueba la ventana en inglés.

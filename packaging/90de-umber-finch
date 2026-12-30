@@ -1,0 +1,3 @@
+// De-Umber Finch: escanea Claude Desktop cuando apt lo cambia, y solo avisa.
+// Lo pone «instalar.sh --avisar». Para quitarlo: «instalar.sh --sin-aviso», o borra este archivo.
+DPkg::Post-Invoke { "if [ -x /opt/de-umber-finch/avisar.sh ]; then /opt/de-umber-finch/avisar.sh || true; fi"; };

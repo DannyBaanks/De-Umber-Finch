@@ -10,18 +10,36 @@ AQUI = os.path.dirname(os.path.realpath(__file__))
 BIN = os.environ.get("DUF_BIN") or next((p for p in (f"{AQUI}/de-umber-finch", f"{AQUI}/bin/de-umber-finch") if os.path.exists(p)), "de-umber-finch")
 RUTAS = os.environ.get("DUF_RUTAS", "").split(":") if os.environ.get("DUF_RUTAS") else []
 FORENSE = os.environ.get("DUF_FORENSE", "").split()
+# Español si el sistema está en español; inglés para los demás.
+ESPAÑOL = GLib.get_language_names()[0].startswith("es")
+
+
+def T(es, en): return es if ESPAÑOL else en
+
+
+CLAVE = "" if ESPAÑOL else """The report below is in Spanish. What the words mean:
+  LIMPIO     no known traces of Umber Finch
+  PRESENTE   Umber Finch is installed; this does not mean it ran
+  BLOQUEADO  removed by this tool
+  PERMITIDO  installed, and you accepted it for this version
+  DUDOSO     traces in a form this tool does not recognize
+  ERROR      something could not be read
+  SIN SEÑALES    no sign that it ran      ENVIADO         the server accepted a report
+  PIDIÓ PERMISO  it asked the server for permission; that does not show it collected data
+
+"""
 CSS = b"""
 button.grande { min-width: 168px; min-height: 168px; padding: 0; border-radius: 999px; font-size: 20px; font-weight: 700; }
 button.bien { background-color: @success_bg_color; color: @success_fg_color; }
 """
-PIE = "Quitar vacía el módulo y apaga su interruptor. Se puede deshacer. Tu chat sigue igual."
+PIE = T("Quitar vacía el módulo y apaga su interruptor. Se puede deshacer. Tu chat sigue igual.", "Remove empties the module and turns off its switch. You can undo it. Your chat stays the same.")
 SEÑALES = {
-    "ENVIADO": "Se ejecutó aquí y envió al menos un informe.",
-    "PIDIÓ PERMISO": "Pidió permiso al servidor. Eso no prueba que recogiera datos.",
-    "SIN SEÑALES": "No hay señales de que se ejecutara aquí.",
-    "SIN EXPOSICIÓN CONOCIDA": "Tus versiones de esas fechas no lo traían.",
-    "NO CONCLUYENTE": "No pude saber si se ejecutó: faltó leer algo.",
-    "SIN DATOS": "No hay datos para saber si se ejecutó.",
+    "ENVIADO": T("Se ejecutó aquí y envió al menos un informe.", "It ran here and sent at least one report."),
+    "PIDIÓ PERMISO": T("Pidió permiso al servidor. Eso no prueba que recogiera datos.", "It asked the server for permission. That doesn’t show it collected data."),
+    "SIN SEÑALES": T("No hay señales de que se ejecutara aquí.", "There’s no sign that it ran here."),
+    "SIN EXPOSICIÓN CONOCIDA": T("Tus versiones de esas fechas no lo traían.", "The versions you had on those dates didn’t include it."),
+    "NO CONCLUYENTE": T("No pude saber si se ejecutó: faltó leer algo.", "I can’t tell if it ran: something couldn’t be read."),
+    "SIN DATOS": T("No hay datos para saber si se ejecutó.", "There’s no data to tell if it ran."),
 }
 
 
@@ -44,7 +62,7 @@ def escanear():
     elif vistos.get("BLOQUEADO"): estado = "quitado"
     elif vistos.get("LIMPIO"): estado = "limpio"
     else: estado = "error"
-    return estado, vistos, SEÑALES[m[1]] if m else SEÑALES["NO CONCLUYENTE"], obs + "\n" + foro, "La app está abierta" in obs
+    return estado, vistos, SEÑALES[m[1]] if m else SEÑALES["NO CONCLUYENTE"], CLAVE + obs + "\n" + foro, "La app está abierta" in obs
 
 
 class Ventana(Adw.ApplicationWindow):
@@ -53,18 +71,18 @@ class Ventana(Adw.ApplicationWindow):
         self.estado, self.vistos, self.texto_completo = "inicio", {}, ""
         self.boton = Gtk.Button(halign=Gtk.Align.CENTER); self.boton.add_css_class("grande"); self.boton.connect("clicked", self.clic)
         self.titulo = Gtk.Label(margin_top=12); self.titulo.add_css_class("title-1")
-        self.texto = Gtk.Label(wrap=True, justify=Gtk.Justification.CENTER, max_width_chars=36)
-        self.deshacer = Gtk.Button(label="Deshacer"); self.deshacer.connect("clicked", lambda _: self.cambiar("restaurar", self.vistos.get("BLOQUEADO", [])))
-        self.detalles = Gtk.Button(label="Ver detalles"); self.detalles.connect("clicked", self.ver)
+        self.texto = Gtk.Label(wrap=True, justify=Gtk.Justification.CENTER, width_chars=36, max_width_chars=36)
+        self.deshacer = Gtk.Button(label=T("Deshacer", "Undo")); self.deshacer.connect("clicked", lambda _: self.cambiar("restaurar", self.vistos.get("BLOQUEADO", [])))
+        self.detalles = Gtk.Button(label=T("Ver detalles", "View details")); self.detalles.connect("clicked", self.ver)
         fila = Gtk.Box(spacing=6, halign=Gtk.Align.CENTER)
         for b in (self.detalles, self.deshacer):
             b.add_css_class("flat"); fila.append(b)
-        pie = Gtk.Label(label=PIE, wrap=True, justify=Gtk.Justification.CENTER, max_width_chars=44, vexpand=True, valign=Gtk.Align.END)
+        pie = Gtk.Label(label=PIE, wrap=True, justify=Gtk.Justification.CENTER, width_chars=44, max_width_chars=44, vexpand=True, valign=Gtk.Align.END)
         pie.add_css_class("caption"); pie.add_css_class("dim-label")
         caja = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin_top=28, margin_bottom=24, margin_start=28, margin_end=28)
         for w in (self.boton, self.titulo, self.texto, fila, pie): caja.append(w)
         vista = Adw.ToolbarView(content=caja); vista.add_top_bar(Adw.HeaderBar()); self.set_content(vista)
-        self.pintar("inicio", "Escanear", "¿Está en tu PC?", "Busca Umber Finch y señales de que se ejecutó. Solo lee.")
+        self.pintar("inicio", T("Escanear", "Scan"), T("¿Está en tu PC?", "Is it on your PC?"), T("Busca Umber Finch y señales de que se ejecutó. Solo lee.", "Looks for Umber Finch and signs that it ran. It changes nothing."))
 
     def pintar(self, estado, boton, titulo, texto, clase="suggested-action", activo=True):
         self.estado = estado
@@ -86,42 +104,42 @@ class Ventana(Adw.ApplicationWindow):
         threading.Thread(target=hilo, daemon=True).start()
 
     def escanear(self, nota=None):
-        self.pintar("ocupado", "Escaneando…", "Un momento", "Reviso Claude Desktop y sus marcas.", activo=False)
+        self.pintar("ocupado", T("Escaneando…", "Scanning…"), T("Un momento", "One moment"), T("Reviso Claude Desktop y sus marcas.", "Checking Claude Desktop and its files."), activo=False)
         self.fondo(escanear, lambda r: self.resultado(r, nota))
 
     def resultado(self, r, nota):
         if isinstance(r, Exception):
             self.texto_completo = str(r)
-            return self.pintar("error", "Reintentar", "No pude revisar", "Falló el programa. Mira los detalles.")
+            return self.pintar("error", T("Reintentar", "Try again"), T("No pude revisar", "Couldn’t check"), T("Falló el programa. Mira los detalles.", "The program failed. See the details."))
         estado, self.vistos, señal, self.texto_completo, abierta = r
-        reinicia = "\nCierra Claude Desktop del todo y ábrelo." if abierta and estado == "quitado" else ""
-        if estado == "presente": self.pintar(estado, "Quitar", "Está instalado", nota or señal, "destructive-action")
-        elif estado == "quitado": self.pintar(estado, "Escanear", "Quitado", nota or "Umber Finch quedó apagado en esta versión." + reinicia, "bien")
-        elif estado == "limpio": self.pintar(estado, "Escanear", "Limpio", "No encontré Umber Finch.\n" + señal, "bien")
-        elif estado == "dudoso": self.pintar(estado, "Escanear", "No estoy seguro", "Hay rastros en una forma que no conozco. No toqué nada.")
-        else: self.pintar(estado, "Reintentar", "No pude revisar", "Hay algo que no pude leer. Mira los detalles.")
+        reinicia = T("\nCierra Claude Desktop del todo y ábrelo.", "\nQuit Claude Desktop completely and reopen it.") if abierta and estado == "quitado" else ""
+        if estado == "presente": self.pintar(estado, T("Quitar", "Remove"), T("Está instalado", "It’s installed"), nota or señal, "destructive-action")
+        elif estado == "quitado": self.pintar(estado, T("Escanear", "Scan"), T("Quitado", "Removed"), nota or T("Umber Finch quedó apagado en esta versión.", "Umber Finch is turned off in this version.") + reinicia, "bien")
+        elif estado == "limpio": self.pintar(estado, T("Escanear", "Scan"), T("Limpio", "Clean"), T("No encontré Umber Finch.\n", "No Umber Finch found.\n") + señal, "bien")
+        elif estado == "dudoso": self.pintar(estado, T("Escanear", "Scan"), T("No estoy seguro", "Not sure"), T("Hay rastros en una forma que no conozco. No toqué nada.", "There are traces in a form I don’t recognize. I changed nothing."))
+        else: self.pintar(estado, T("Reintentar", "Try again"), T("No pude revisar", "Couldn’t check"), T("Hay algo que no pude leer. Mira los detalles.", "Something couldn’t be read. See the details."))
 
     def cambiar(self, orden, rutas):
         poner = orden == "bloquear"
-        self.pintar("ocupado", "Quitando…" if poner else "Deshaciendo…", "Un momento", "Escribe tu contraseña si el sistema la pide.", activo=False)
+        self.pintar("ocupado", T("Quitando…", "Removing…") if poner else T("Deshaciendo…", "Undoing…"), T("Un momento", "One moment"), T("Escribe tu contraseña si el sistema la pide.", "Enter your password if the system asks for it."), activo=False)
         antes = () if all(os.access(os.path.dirname(p), os.W_OK) for p in rutas) else ("pkexec",)
 
         def listo(r):
-            if isinstance(r, Exception): nota = "No cambié nada: " + str(r)
+            if isinstance(r, Exception): nota = T("No cambié nada: ", "Nothing changed: ") + str(r)
             elif r[0] == 0: nota = None
-            elif antes and r[0] in (126, 127): nota = "No cambié nada: no se confirmó la contraseña."
+            elif antes and r[0] in (126, 127): nota = T("No cambié nada: no se confirmó la contraseña.", "Nothing changed: the password wasn’t confirmed.")
             else:
-                m = re.search(r"^ERROR +.*?: (.*)$", r[1], re.M); nota = "No se pudo: " + (m[1] if m else "mira los detalles")
+                m = re.search(r"^ERROR +.*?: (.*)$", r[1], re.M); nota = T("No se pudo: ", "It didn’t work. See the details.") + ((m[1] if m else "mira los detalles") if ESPAÑOL else "")
             self.escanear(nota)
         self.fondo(lambda: correr(orden, *rutas, "--confirmo", antes=antes), listo)
 
     def ver(self, _b):
         t = Gtk.TextView(editable=False, monospace=True, cursor_visible=False, left_margin=12, right_margin=12, top_margin=12, bottom_margin=12)
         t.get_buffer().set_text(self.texto_completo)
-        copiar = Gtk.Button(label="Copiar"); copiar.connect("clicked", lambda _: self.get_clipboard().set(self.texto_completo))
+        copiar = Gtk.Button(label=T("Copiar", "Copy")); copiar.connect("clicked", lambda _: self.get_clipboard().set(self.texto_completo))
         barra = Adw.HeaderBar(); barra.pack_start(copiar)
         vista = Adw.ToolbarView(content=Gtk.ScrolledWindow(child=t, vexpand=True)); vista.add_top_bar(barra)
-        Adw.Window(title="Detalles", transient_for=self, modal=True, default_width=760, default_height=520, content=vista).present()
+        Adw.Window(title=T("Detalles", "Details"), transient_for=self, modal=True, default_width=760, default_height=520, content=vista).present()
 
 
 def main():

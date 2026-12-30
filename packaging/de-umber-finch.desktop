@@ -2,7 +2,8 @@
 [Desktop Entry]
 Type=Application
 Name=De-Umber Finch
-Comment=Busca Umber Finch en Claude Desktop y lo quita
+Comment=Find Umber Finch in Claude Desktop and remove it
+Comment[es]=Busca Umber Finch en Claude Desktop y lo quita
 Exec=/usr/bin/python3 -I /opt/de-umber-finch/ventana.py
 Icon=system-search-symbolic
 Categories=Utility;Security;

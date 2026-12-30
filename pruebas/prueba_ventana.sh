@@ -7,6 +7,7 @@ a="$t/app/resources/app.asar"
 python3 -I "$aqui/juez.py" sintetico "$a" '{"umber-finch.bin":"xx","l.js":"\"umber-finch\" \"4002574122\" sendUmberFinch device_check_token"}'; s0="$(sha256sum "$a")"
 Xvfb "$D" -screen 0 460x580x24 >/dev/null 2>&1 & x=$!
 export DISPLAY="$D" GDK_BACKEND=x11 GSK_RENDERER=cairo HOME="$t/h" DUF_RUTAS="$t/app" DUF_FORENSE="--casa $t/h --dpkg $t/reg"; unset WAYLAND_DISPLAY
+export LC_ALL="${IDIOMA:-es_ES.UTF-8}"; unset LANGUAGE  # IDIOMA=en_US.UTF-8 prueba la ventana en inglés
 export XDG_RUNTIME_DIR="$t/run" GTK_A11Y=none ADW_DISABLE_PORTAL=1; mkdir -p -m 700 "$t/run"
 # Bus propio y sin servicios: no arranca nada de tu escritorio.
 printf '<busconfig><type>session</type><listen>unix:dir=%s</listen><policy context="default"><allow send_destination="*" eavesdrop="true"/><allow receive_sender="*" eavesdrop="true"/><allow own="*"/></policy></busconfig>' "$t/run" > "$t/bus.conf"
