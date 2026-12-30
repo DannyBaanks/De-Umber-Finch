@@ -1,0 +1,75 @@
+# De-Umber Finch
+
+Un botón para Linux. **Escanear:** te dice si tu Claude Desktop trae Umber Finch y si hay señales de que se ejecutó. **Quitar:** lo apaga y lo vacía. Se puede deshacer.
+
+![La ventana de De-Umber Finch: escanear, quitar y quitado](docs/capturas/ventana.png)
+
+> **Qué es Umber Finch.** Un módulo cifrado que Claude Desktop traía para detectar fraude. Anthropic [reconoció la prueba](https://support.claude.com/en/articles/19289096-removing-a-fraud-prevention-test-from-claude): corrió del 15 al 27 de diciembre de 2026 en menos del 10 % de las cuentas personales, y la está retirando. **Tener el archivo no significa que se haya ejecutado.**
+
+## Instalar
+
+Necesitas Ubuntu 24.04 en una PC de 64 bits (x86_64). No baja ni compila nada.
+
+```
+git clone https://github.com/DannyBaanks/De-Umber-Finch
+cd De-Umber-Finch
+sudo ./instalar.sh
+```
+
+Ábrelo desde tus aplicaciones. Para quitarlo: `sudo ./desinstalar.sh`.
+
+¿Sin instalar? `bin/de-umber-finch forense` funciona solo, en cualquier Linux x86_64.
+
+## Lo más simple: actualiza
+
+Las versiones nuevas de Claude Desktop ya no lo traen. Usa **Quitar** si no puedes o no quieres actualizar.
+
+| Claude Desktop para Linux | Umber Finch |
+|---|---|
+| 18.35363.2 a 19.9903.1 | Sin rastros |
+| 19.28495.1, 19.39161.1, 19.39161.4, 19.39161.7, 19.56994.1, 20.3155.1 | **Presente** |
+| 19.39161.8, 20.3155.2, 20.10192.0, 20.10192.1 | Sin rastros |
+
+**Un número mayor no significa que esté limpia:** 19.56994.1 lo trae y 19.39161.8 no. Por eso la herramienta revisa el contenido, no el número.
+Huellas SHA-256, fechas y origen de cada paquete: [docs/versiones.tsv](docs/versiones.tsv).
+
+## Qué te dice
+
+| Resultado | Qué significa |
+|---|---|
+| **Envió un informe** | Hay una marca que solo se escribe cuando el servidor lo acepta |
+| **Arrancó** | Llegó a preparar el envío. No está probado que enviara algo |
+| **Sin señales** | No hay marcas. Es buena señal, no una garantía |
+
+**Ver detalles** muestra todo, con tu carpeta personal cambiada por `~` y sin datos de tu cuenta, para que puedas compartirlo.
+
+## Qué no hace
+
+- **No dice qué datos salieron de tu PC.** El informe iba cifrado. Lo que el código *podía* recoger, comparado con lo que Anthropic declaró, está en [docs/HALLAZGOS.md](docs/HALLAZGOS.md).
+- **No descifra el módulo ni manda datos falsos.** No sirve para evadir controles antifraude.
+- **No usa la red** y no toca tu chat ni la telemetría normal de la app.
+- **No reconoce un módulo con otro nombre.** «Limpio» quiere decir que no están los rastros conocidos.
+- **No aguanta una actualización.** Si la app se actualiza, vuelve a escanear.
+- **No quita nada en macOS ni Windows.** Rompería la firma de la app. [Límites por sistema](docs/HALLAZGOS.md#límites-por-sistema).
+
+## Cómo confiar en esto
+
+- El código está completo aquí. `bin/de-umber-finch` se compila igual, byte por byte, con Zig 0.16.0:
+
+  ```
+  zig build --release=safe -Dtarget=x86_64-linux-musl -Dcpu=baseline
+  sha256sum zig-out/bin/de-umber-finch bin/de-umber-finch
+  ```
+
+- Escanear no escribe nada y no usa la red. Compruébalo en tu PC: `bash pruebas/prueba_solo_lectura.sh /tmp/prueba`.
+- Quitar cambia tres archivos internos de `app.asar` y guarda los originales. Antes de escribir comprueba que el resultado sea el esperado, y anota un recibo.
+- `dpkg --verify claude-desktop` marcará `app.asar` como modificado. Es verdad: lo modificaste tú.
+- Comandos, pruebas y detalles: [docs/GUIA.md](docs/GUIA.md).
+
+## In English
+
+One-button Linux tool that checks whether Claude Desktop ships the Umber Finch module, looks for local signs that it ran, and can disable it reversibly. It does not decrypt the module, spoof data or use the network. The interface is in Spanish for now.
+
+## Licencia
+
+[Apache 2.0](LICENSE). Este repositorio no contiene código de Claude Desktop ni el módulo: solo huellas, métodos y resultados. Claude es una marca de Anthropic; este proyecto no tiene relación con esa empresa.

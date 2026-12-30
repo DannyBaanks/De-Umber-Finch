@@ -1,0 +1,13 @@
+.zig-cache/
+zig-out/
+zig-pkg/
+__pycache__/
+# Componentes de Claude Desktop y respaldos: nunca se publican.
+*.asar
+*.deb
+*.bin
+*.node
+*.jsc
+*.wasm
+*.de-umber-finch-*.json
+recibos.jsonl

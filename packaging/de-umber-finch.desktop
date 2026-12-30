@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+[Desktop Entry]
+Type=Application
+Name=De-Umber Finch
+Comment=Busca Umber Finch en Claude Desktop y lo quita
+Exec=/usr/bin/python3 -I /opt/de-umber-finch/ventana.py
+Icon=system-search-symbolic
+Categories=Utility;Security;
+StartupWMClass=deumberfinch.Ventana
