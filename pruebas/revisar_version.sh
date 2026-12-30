@@ -21,7 +21,7 @@ dpkg-deb --fsys-tarfile "$deb" | tar -x -C "$x" --wildcards '*/resources/app.asa
 rastros=""; for p in umber-finch umberFinch device_check_token 4002574122; do rastros="$rastros${rastros:+/}$(grep -aoF -- "$p" "$a" | wc -l)"; done
 nativo="$(find "$x" -name claude-native-binding.node -exec grep -aoiE 'umber_?finch' {} + | wc -l)"
 # La herramienta.
-duf() { "$bin" "$@" --registro "$x/recibos"; }
+duf() { "$bin" "$@" --idioma es --registro "$x/recibos"; }
 o="$(duf observar "$a")"; res="$(awk 'NR==1{print $1}' <<<"$o")"
 bytes="$(sed -n 's/.*cifrado: \([0-9]*\) bytes.*/\1/p' <<<"$o")"; modulo="$(sed -n 's/.*sha256 \([0-9a-f]\{64\}\).*/\1/p' <<<"$o" | head -1)"
 quita="-"

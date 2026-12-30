@@ -18,7 +18,7 @@ cd De-Umber-Finch
 sudo ./instalar.sh
 ```
 
-Ábrelo desde tus aplicaciones. Para quitarlo: `sudo ./desinstalar.sh`. La ventana sale en español o en inglés, según tu sistema.
+Ábrelo desde tus aplicaciones. Para quitarlo: `sudo ./desinstalar.sh`. La ventana, el reporte y la terminal salen en español o en inglés, según tu sistema.
 
 **¿Quieres que te avise?** Una actualización de Claude Desktop puede traerlo de vuelta. Con `sudo ./instalar.sh --avisar`, apt lo revisa cuando Claude Desktop cambie y te muestra una notificación si lo encuentra. Es opcional y solo avisa: quitarlo lo decides tú. Para apagarlo: `sudo ./instalar.sh --sin-aviso`.
 
@@ -90,7 +90,15 @@ You need Ubuntu 24.04 on a 64-bit PC (x86_64). To uninstall: `sudo ./desinstalar
 - **Having the file doesn’t mean it ran.** “It asked the server for permission” doesn’t mean it collected anything either.
 - **It can’t tell you what data left your PC.** It doesn’t use the network, decrypt the module or send fake data.
 
-The window is in English unless your system is in Spanish. The command line, the detailed report and the [findings](docs/HALLAZGOS.md) are in Spanish for now.
+Everything the tool shows is in English unless your system is in Spanish: the window, the detailed report and the command line. The [guide](docs/GUIA.md) and the [findings](docs/HALLAZGOS.md) are in Spanish for now.
+
+From a terminal, without installing:
+
+```
+bin/de-umber-finch scan        # is it installed?
+bin/de-umber-finch forensics   # are there signs that it ran?
+bin/de-umber-finch help        # block, allow, restore, receipts
+```
 
 ## Licencia
 

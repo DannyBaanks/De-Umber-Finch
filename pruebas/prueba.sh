@@ -7,7 +7,7 @@ orig="$1"; t="$2"; mkdir -p "$t/app/resources"; a="$t/app/resources/app.asar"; r
 fallos=0; hechas=0
 juez() { python3 -I "$aqui/juez.py" "$@"; }
 sha() { sha256sum "$1" | cut -d' ' -f1; }
-duf() { "$bin" "$@" --registro "$reg" > "$t/salida.txt" 2>&1; rc=$?; }
+duf() { "$bin" "$@" --idioma es --registro "$reg" > "$t/salida.txt" 2>&1; rc=$?; }
 ok() { hechas=$((hechas+1)); if [ "$2" = "$3" ]; then echo "ok     $1"; else echo "FALLA  $1: esperaba «$3», salió «$2»"; sed 's/^/       | /' "$t/salida.txt"; fallos=$((fallos+1)); fi; }
 dice() { grep -c "^$1" "$t/salida.txt"; }
 

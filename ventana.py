@@ -17,34 +17,27 @@ ESPAÑOL = GLib.get_language_names()[0].startswith("es")
 def T(es, en): return es if ESPAÑOL else en
 
 
-CLAVE = "" if ESPAÑOL else """The report below is in Spanish. What the words mean:
-  LIMPIO     no known traces of Umber Finch
-  PRESENTE   Umber Finch is installed; this does not mean it ran
-  BLOQUEADO  removed by this tool
-  PERMITIDO  installed, and you accepted it for this version
-  DUDOSO     traces in a form this tool does not recognize
-  ERROR      something could not be read
-  SIN SEÑALES    no sign that it ran      ENVIADO         the server accepted a report
-  PIDIÓ PERMISO  it asked the server for permission; that does not show it collected data
-
-"""
+# Las palabras con las que responde el programa, en el idioma que le pedimos.
+IDIOMA = ("--idioma", T("es", "en"))
+PALABRAS = {T("PRESENTE", "PRESENT"): "PRESENTE", T("PERMITIDO", "ALLOWED"): "PERMITIDO", T("BLOQUEADO", "BLOCKED"): "BLOQUEADO", T("DUDOSO", "UNSURE"): "DUDOSO",
+            T("SUELTO", "LOOSE"): "SUELTO", "ERROR": "ERROR", T("LIMPIO", "CLEAN"): "LIMPIO"}
 CSS = b"""
 button.grande { min-width: 168px; min-height: 168px; padding: 0; border-radius: 999px; font-size: 20px; font-weight: 700; }
 button.bien { background-color: @success_bg_color; color: @success_fg_color; }
 """
 PIE = T("Quitar vacía el módulo y apaga su interruptor. Se puede deshacer. Tu chat sigue igual.", "Remove empties the module and turns off its switch. You can undo it. Your chat stays the same.")
 SEÑALES = {
-    "ENVIADO": T("Se ejecutó aquí y envió al menos un informe.", "It ran here and sent at least one report."),
-    "PIDIÓ PERMISO": T("Pidió permiso al servidor. Eso no prueba que recogiera datos.", "It asked the server for permission. That doesn’t show it collected data."),
-    "SIN SEÑALES": T("No hay señales de que se ejecutara aquí.", "There’s no sign that it ran here."),
-    "SIN EXPOSICIÓN CONOCIDA": T("Tus versiones de esas fechas no lo traían.", "The versions you had on those dates didn’t include it."),
-    "NO CONCLUYENTE": T("No pude saber si se ejecutó: faltó leer algo.", "I can’t tell if it ran: something couldn’t be read."),
-    "SIN DATOS": T("No hay datos para saber si se ejecutó.", "There’s no data to tell if it ran."),
+    T("ENVIADO", "SENT"): T("Se ejecutó aquí y envió al menos un informe.", "It ran here and sent at least one report."),
+    T("PIDIÓ PERMISO", "ASKED PERMISSION"): T("Pidió permiso al servidor. Eso no prueba que recogiera datos.", "It asked the server for permission. That doesn’t show it collected data."),
+    T("SIN SEÑALES", "NO SIGNS"): T("No hay señales de que se ejecutara aquí.", "There’s no sign that it ran here."),
+    T("SIN EXPOSICIÓN CONOCIDA", "NO KNOWN EXPOSURE"): T("Tus versiones de esas fechas no lo traían.", "The versions you had on those dates didn’t include it."),
+    T("NO CONCLUYENTE", "INCONCLUSIVE"): T("No pude saber si se ejecutó: faltó leer algo.", "I can’t tell if it ran: something couldn’t be read."),
+    T("SIN DATOS", "NO DATA"): T("No hay datos para saber si se ejecutó.", "There’s no data to tell if it ran."),
 }
 
 
 def correr(*args, antes=()):
-    r = subprocess.run([*antes, BIN, *args], capture_output=True, text=True, timeout=600)
+    r = subprocess.run([*antes, BIN, *args, *IDIOMA], capture_output=True, text=True, timeout=600)
     return r.returncode, r.stdout + r.stderr
 
 
@@ -52,8 +45,8 @@ def escanear():
     """Devuelve (estado, rutas por estado, señal, texto completo)."""
     rc, obs = correr("observar", *RUTAS)
     vistos = {}
-    for m in re.finditer(r"^(PRESENTE|PERMITIDO|BLOQUEADO|DUDOSO|SUELTO|ERROR|LIMPIO) +(.*)$", obs, re.M):
-        vistos.setdefault(m[1], []).append(m[2])
+    for m in re.finditer(r"^(%s) +(.*)$" % "|".join(PALABRAS), obs, re.M):
+        vistos.setdefault(PALABRAS[m[1]], []).append(m[2])
     _, foro = correr("forense", *FORENSE)
     m = re.search(r"^  (%s)  " % "|".join(SEÑALES), foro, re.M)
     if vistos.get("PRESENTE") or vistos.get("PERMITIDO"): estado = "presente"
@@ -62,7 +55,7 @@ def escanear():
     elif vistos.get("BLOQUEADO"): estado = "quitado"
     elif vistos.get("LIMPIO"): estado = "limpio"
     else: estado = "error"
-    return estado, vistos, SEÑALES[m[1]] if m else SEÑALES["NO CONCLUYENTE"], CLAVE + obs + "\n" + foro, "La app está abierta" in obs
+    return estado, vistos, SEÑALES[m[1]] if m else SEÑALES[T("NO CONCLUYENTE", "INCONCLUSIVE")], obs + "\n" + foro, T("La app está abierta", "The app is open") in obs
 
 
 class Ventana(Adw.ApplicationWindow):
@@ -129,7 +122,7 @@ class Ventana(Adw.ApplicationWindow):
             elif r[0] == 0: nota = None
             elif antes and r[0] in (126, 127): nota = T("No cambié nada: no se confirmó la contraseña.", "Nothing changed: the password wasn’t confirmed.")
             else:
-                m = re.search(r"^ERROR +.*?: (.*)$", r[1], re.M); nota = T("No se pudo: ", "It didn’t work. See the details.") + ((m[1] if m else "mira los detalles") if ESPAÑOL else "")
+                m = re.search(r"^ERROR +.*?: (.*)$", r[1], re.M); nota = T("No se pudo: ", "It didn’t work: ") + (m[1] if m else T("mira los detalles", "see the details"))
             self.escanear(nota)
         self.fondo(lambda: correr(orden, *rutas, "--confirmo", antes=antes), listo)
 

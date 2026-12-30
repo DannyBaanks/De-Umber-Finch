@@ -55,6 +55,17 @@ zig build --release=safe -Dtarget=x86_64-linux-musl -Dcpu=baseline
 
 ## Comandos
 
+**Idioma.** Sale en español si tu sistema está en español y en inglés en los demás casos. `--idioma es` o `--idioma en` lo cambian. Si un script lee la salida, fija el idioma o usa el código de salida, que es el mismo en los dos.
+Las órdenes valen en ambos idiomas, sea cual sea el tuyo:
+
+| Español | Inglés |
+|---|---|
+| `observar`, `bloquear`, `permitir`, `restaurar` | `scan`, `block`, `allow`, `restore` |
+| `forense`, `recibos`, `ayuda` | `forensics`, `receipts`, `help` |
+| `--confirmo`, `--registro`, `--casa`, `--idioma` | `--confirm`, `--log`, `--home`, `--lang` |
+
+El archivo de recibos guarda siempre las mismas palabras, en español; solo cambia cómo se muestran.
+
 Las salidas de abajo son reales, del 2026-12-30.
 
 ### `observar`
@@ -229,6 +240,7 @@ Cada una recibe una carpeta temporal vacía. Ninguna modifica tu Claude Desktop 
 
 ```
 bash pruebas/prueba_forense.sh  CARPETA             # orden forense, datos sintéticos
+bash pruebas/prueba_idioma.sh   CARPETA             # español e inglés: mismos resultados, sin mezclar idiomas
 bash pruebas/prueba_solo_lectura.sh CARPETA         # escanear no escribe ni usa la red, en tu instalación real
 bash pruebas/prueba_sin_ajenos.sh                   # el repositorio no lleva componentes de Anthropic
 bash pruebas/revisar_version.sh VERSION CARPETA     # repite el análisis de un paquete oficial

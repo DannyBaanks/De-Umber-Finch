@@ -2,6 +2,8 @@
 //! Separa lo probado, lo posible y lo que ningún análisis local puede decir.
 //! No imprime identificadores de cuenta, claves ni líneas de los registros.
 const std = @import("std");
+const idioma = @import("idioma.zig");
+const tr = idioma.tr;
 const Io = std.Io;
 const Dir = Io.Dir;
 const Allocator = std.mem.Allocator;
@@ -61,7 +63,7 @@ const F = struct {
 
     fn ciega(f: *F, ruta: []const u8, e: anyerror) !void {
         f.ciegas += 1;
-        try f.w.print("  NO PUDE LEER {s}: {s}\n", .{ f.corta(ruta), @errorName(e) });
+        try idioma.print(f.w, "  NO PUDE LEER {s}: {s}\n", "  COULDN'T READ {s}: {s}\n", .{ f.corta(ruta), @errorName(e) });
     }
 
     /// Cambia tu carpeta personal por «~» para poder compartir el resultado.
@@ -73,13 +75,13 @@ const F = struct {
 
 pub fn correr(io: Io, a: Allocator, w: *Io.Writer, casa: []const u8, registros: []const u8) !u8 {
     var f: F = .{ .io = io, .a = a, .w = w, .casa = std.mem.trimEnd(u8, casa, "/") };
-    try w.writeAll("FORENSE DE UMBER FINCH · solo lee; no cambia nada ni usa la red\n\n1. Versiones instaladas durante la prueba (15 al 27 de diciembre de 2026)\n");
+    try w.writeAll(tr("FORENSE DE UMBER FINCH · solo lee; no cambia nada ni usa la red\n\n1. Versiones instaladas durante la prueba (15 al 27 de diciembre de 2026)\n", "UMBER FINCH FORENSICS · read-only; changes nothing and doesn't use the network\n\n1. Versions installed during the test (December 15 to 27, 2026)\n"));
     const exp = try versiones(&f, registros);
-    try w.writeAll("\n2. Marcas de ejecución\n");
+    try w.writeAll(tr("\n2. Marcas de ejecución\n", "\n2. Signs that it ran\n"));
     try perfiles(&f);
-    try w.writeAll("\n3. Conclusión\n");
+    try w.writeAll(tr("\n3. Conclusión\n", "\n3. Conclusion\n"));
     const codigo = try concluir(&f, exp);
-    try w.writeAll(
+    try w.writeAll(tr(
         \\
         \\4. Lo que esto no puede decirte
         \\  - Qué datos se enviaron. La app no guarda copia del informe, una parte va cifrada y el servidor elige qué pide.
@@ -87,7 +89,15 @@ pub fn correr(io: Io, a: Allocator, w: *Io.Writer, casa: []const u8, registros: 
         \\  - Lo que pasó en otros usuarios de este equipo, o en el teléfono.
         \\  Qué podía recoger, comparado con lo que Anthropic declaró: HALLAZGOS.md
         \\
-    );
+    ,
+        \\
+        \\4. What this can't tell you
+        \\  - What data was sent. The app keeps no copy of the report, part of it is encrypted, and the server chooses what to ask for.
+        \\  - Whether someone deleted the marks, or whether it ran through the "grant" path, which leaves no permission mark.
+        \\  - What happened for other users of this computer, or on your phone.
+        \\  What it could collect, compared with what Anthropic declared: HALLAZGOS.md (in Spanish)
+        \\
+    ));
     return codigo;
 }
 
@@ -98,7 +108,7 @@ fn versiones(f: *F, carpeta: []const u8) !Exposicion {
     var exp: Exposicion = .{};
     var d = Dir.cwd().openDir(f.io, carpeta, .{ .iterate = true }) catch |e| {
         if (e != error.FileNotFound) try f.ciega(carpeta, e);
-        try f.w.writeAll("  Sin historial de dpkg.\n");
+        try f.w.writeAll(tr("  Sin historial de dpkg.\n", "  No dpkg history.\n"));
         return exp;
     };
     defer d.close(f.io);
@@ -114,7 +124,7 @@ fn versiones(f: *F, carpeta: []const u8) !Exposicion {
         try extraerPasos(f.a, txt, &pasos);
     }
     if (pasos.items.len == 0) {
-        try f.w.writeAll("  dpkg no tiene historial de Claude Desktop. Puede haberse instalado de otra forma.\n");
+        try f.w.writeAll(tr("  dpkg no tiene historial de Claude Desktop. Puede haberse instalado de otra forma.\n", "  dpkg has no history of Claude Desktop. It may have been installed another way.\n"));
         return exp;
     }
     std.mem.sort(Paso, pasos.items, {}, struct {
@@ -124,9 +134,9 @@ fn versiones(f: *F, carpeta: []const u8) !Exposicion {
     }.menor);
     exp.historial = true;
     const p = pasos.items;
-    try tramo(f, &exp, "(antes)", p[0].fecha, p[0].antes);
-    for (p, 0..) |x, i| try tramo(f, &exp, x.fecha, if (i + 1 < p.len) p[i + 1].fecha else "hoy", x.despues);
-    if (exp.con + exp.sin + exp.dudosas == 0) try f.w.writeAll("  No tenías Claude Desktop instalado por dpkg en esas fechas.\n");
+    try tramo(f, &exp, tr("(antes)", "(before)"), p[0].fecha, p[0].antes);
+    for (p, 0..) |x, i| try tramo(f, &exp, x.fecha, if (i + 1 < p.len) p[i + 1].fecha else tr("hoy", "today"), x.despues);
+    if (exp.con + exp.sin + exp.dudosas == 0) try f.w.writeAll(tr("  No tenías Claude Desktop instalado por dpkg en esas fechas.\n", "  You didn't have Claude Desktop installed through dpkg on those dates.\n"));
     return exp;
 }
 
@@ -151,19 +161,19 @@ fn extraerPasos(a: Allocator, txt: []const u8, pasos: *std.ArrayList(Paso)) !voi
 fn tramo(f: *F, exp: *Exposicion, desde: []const u8, hasta: []const u8, v: []const u8) !void {
     if (std.mem.eql(u8, v, "<none>")) return;
     if (desde[0] != '(' and std.mem.order(u8, desde[0..10], prueba_hasta) == .gt) return;
-    if (hasta[0] != 'h' and std.mem.order(u8, hasta[0..10], prueba_desde) == .lt) return;
+    if (std.ascii.isDigit(hasta[0]) and std.mem.order(u8, hasta[0..10], prueba_desde) == .lt) return;
     const texto = switch (trae(v)) {
         .si => blk: {
             exp.con += 1;
-            break :blk "TRAE el módulo";
+            break :blk tr("TRAE el módulo", "INCLUDES the module");
         },
         .no => blk: {
             exp.sin += 1;
-            break :blk "sin rastros conocidos";
+            break :blk tr("sin rastros conocidos", "no known traces");
         },
         .sin_analizar => blk: {
             exp.dudosas += 1;
-            break :blk "versión que no he analizado";
+            break :blk tr("versión que no he analizado", "version I haven't analyzed");
         },
     };
     try f.w.print("  {s} -> {s}  {s}: {s}\n", .{ desde, hasta, v, texto });
@@ -190,14 +200,14 @@ fn perfiles(f: *F) !void {
             try perfil(f, try std.fs.path.join(f.a, &.{ base, e.name }));
         }
     }
-    if (f.perfiles == 0) try f.w.writeAll("  No encontré datos de Claude Desktop en tu carpeta personal.\n");
+    if (f.perfiles == 0) try f.w.writeAll(tr("  No encontré datos de Claude Desktop en tu carpeta personal.\n", "  I found no Claude Desktop data in your home folder.\n"));
 }
 
 fn perfil(f: *F, ruta: []const u8) !void {
     f.perfiles += 1;
     try f.w.print("  {s}\n", .{f.corta(ruta)});
-    f.inicio = peor(f.inicio, try marca(f, ruta, "umber-finch.json", "permiso pedido"));
-    f.envio = peor(f.envio, try marca(f, ruta, "umber-finch-3.json", "informe aceptado"));
+    f.inicio = peor(f.inicio, try marca(f, ruta, "umber-finch.json", tr("permiso pedido", "permission requested")));
+    f.envio = peor(f.envio, try marca(f, ruta, "umber-finch-3.json", tr("informe aceptado", "report accepted")));
     try registro(f, try std.fs.path.join(f.a, &.{ ruta, "logs" }));
     try estadoInterruptor(f, try std.fs.path.join(f.a, &.{ ruta, "fcache" }));
 }
@@ -211,16 +221,16 @@ fn marca(f: *F, carpeta: []const u8, nombre: []const u8, que: []const u8) !Marca
     const antes = f.ciegas;
     const txt = (try f.leer(try std.fs.path.join(f.a, &.{ carpeta, nombre }))) orelse {
         if (f.ciegas > antes) return .ilegible;
-        try f.w.print("    Marca de {s} ({s}): no existe\n", .{ que, nombre });
+        try idioma.print(f.w, "    Marca de {s} ({s}): no existe\n", "    Mark for {s} ({s}): does not exist\n", .{ que, nombre });
         return .no;
     };
     const v = std.json.parseFromSliceLeaky(std.json.Value, f.a, txt, .{}) catch null;
     if (v == null or v.? != .object) {
-        try f.w.print("    Marca de {s} ({s}): EXISTE, pero no entiendo su contenido\n", .{ que, nombre });
+        try idioma.print(f.w, "    Marca de {s} ({s}): EXISTE, pero no entiendo su contenido\n", "    Mark for {s} ({s}): EXISTS, but I can't understand its contents\n", .{ que, nombre });
         return .ilegible;
     }
     const n = v.?.object.count();
-    try f.w.print("    Marca de {s} ({s}): {s}, {d} entrada(s)\n", .{ que, nombre, if (n == 0) "existe vacía" else "EXISTE", n });
+    try idioma.print(f.w, "    Marca de {s} ({s}): {s}, {d} entrada(s)\n", "    Mark for {s} ({s}): {s}, {d} item(s)\n", .{ que, nombre, if (n == 0) tr("existe vacía", "exists, empty") else tr("EXISTE", "EXISTS"), n });
     // Los valores de la marca de permiso son horas en milisegundos. Las claves son huellas de cuenta: no se imprimen.
     for (v.?.object.values()) |x| if (x == .integer) try fecha(f, x.integer);
     return if (n == 0) .vacia else .si;
@@ -239,7 +249,7 @@ fn fecha(f: *F, ms: i64) !void {
 fn registro(f: *F, carpeta: []const u8) !void {
     var d = Dir.cwd().openDir(f.io, carpeta, .{ .iterate = true }) catch |e| {
         if (e != error.FileNotFound) try f.ciega(carpeta, e);
-        return f.w.writeAll("    Registros: no hay\n");
+        return f.w.writeAll(tr("    Registros: no hay\n", "    Logs: none\n"));
     };
     defer d.close(f.io);
     var desde: []const u8 = "";
@@ -257,24 +267,24 @@ fn registro(f: *F, carpeta: []const u8) !void {
             if (std.mem.lessThan(u8, hasta, t)) hasta = t;
             if (std.mem.indexOf(u8, l, "[umber-finch]") == null) continue;
             n += 1;
-            if (n <= 10) try f.w.print("    Registro: intento fallido el {s}\n", .{t});
+            if (n <= 10) try idioma.print(f.w, "    Registro: intento fallido el {s}\n", "    Log: failed attempt on {s}\n", .{t});
         }
     }
     f.en_registro += n;
-    if (desde.len == 0) return f.w.writeAll("    Registros: sin líneas con fecha\n");
-    try f.w.print("    Registros del {s} al {s}: {d} mención(es)\n", .{ desde[0..10], hasta[0..10], n });
+    if (desde.len == 0) return f.w.writeAll(tr("    Registros: sin líneas con fecha\n", "    Logs: no dated lines\n"));
+    try idioma.print(f.w, "    Registros del {s} al {s}: {d} mención(es)\n", "    Logs from {s} to {s}: {d} mention(s)\n", .{ desde[0..10], hasta[0..10], n });
 }
 
 /// Estado guardado del interruptor remoto. Es una foto de la última descarga, no un historial.
 fn estadoInterruptor(f: *F, ruta: []const u8) !void {
     const b = (try f.leer(ruta)) orelse return;
-    const i = std.mem.indexOf(u8, b, "\x1f\x8b\x08") orelse return f.w.writeAll("    Interruptor remoto: formato desconocido\n");
-    const txt = descomprimir(f.a, b[i..]) catch return f.w.writeAll("    Interruptor remoto: no pude descomprimirlo\n");
-    const p = std.mem.indexOf(u8, txt, interruptor) orelse return f.w.writeAll("    Interruptor remoto: no aparece en la última copia guardada\n");
+    const i = std.mem.indexOf(u8, b, "\x1f\x8b\x08") orelse return f.w.writeAll(tr("    Interruptor remoto: formato desconocido\n", "    Remote switch: unknown format\n"));
+    const txt = descomprimir(f.a, b[i..]) catch return f.w.writeAll(tr("    Interruptor remoto: no pude descomprimirlo\n", "    Remote switch: I couldn't decompress it\n"));
+    const p = std.mem.indexOf(u8, txt, interruptor) orelse return f.w.writeAll(tr("    Interruptor remoto: no aparece en la última copia guardada\n", "    Remote switch: not in the last saved copy\n"));
     const resto = txt[p + interruptor.len ..];
     const fin = std.mem.indexOfScalar(u8, resto, '}') orelse resto.len;
     const si = std.mem.indexOf(u8, resto[0..fin], "\"on\":true") != null;
-    try f.w.print("    Interruptor remoto en la última copia guardada: {s}\n", .{if (si) "ENCENDIDO" else "apagado"});
+    try idioma.print(f.w, "    Interruptor remoto en la última copia guardada: {s}\n", "    Remote switch in the last saved copy: {s}\n", .{if (si) tr("ENCENDIDO", "ON") else tr("apagado", "off")});
     const clave = "{\"timestamp\":";
     if (std.mem.startsWith(u8, txt, clave)) {
         const c = std.mem.indexOfScalar(u8, txt[0..@min(txt.len, 40)], ',') orelse return;
@@ -285,30 +295,30 @@ fn estadoInterruptor(f: *F, ruta: []const u8) !void {
 fn concluir(f: *F, exp: Exposicion) !u8 {
     const w = f.w;
     if (f.envio == .si) {
-        try w.writeAll("  ENVIADO       Probado: se ejecutó y el servidor aceptó al menos un informe de este equipo.\n");
+        try w.writeAll(tr("  ENVIADO       Probado: se ejecutó y el servidor aceptó al menos un informe de este equipo.\n", "  SENT          Proven: it ran, and the server accepted at least one report from this computer.\n"));
         return 1;
     }
     if (f.inicio == .si or f.en_registro > 0) {
         // La marca se escribe antes de preguntar al servidor; la recogida viene después y solo si acepta.
-        try w.writeAll("  PIDIÓ PERMISO  La app le preguntó al servidor si podía hacer la revisión, o lo intentó.\n                 Eso pasa antes de recoger nada: no prueba que recogiera ni enviara datos.\n");
-        if (f.en_registro > 0) try w.writeAll("                 Los registros anotan intentos fallidos, pero no dicen en qué paso fallaron.\n");
+        try w.writeAll(tr("  PIDIÓ PERMISO  La app le preguntó al servidor si podía hacer la revisión, o lo intentó.\n                 Eso pasa antes de recoger nada: no prueba que recogiera ni enviara datos.\n", "  ASKED PERMISSION  The app asked the server if it could run the check, or tried to.\n                    That happens before collecting anything: it doesn't prove it collected or sent data.\n"));
+        if (f.en_registro > 0) try w.writeAll(tr("                 Los registros anotan intentos fallidos, pero no dicen en qué paso fallaron.\n", "                    The logs record failed attempts, but don't say at which step they failed.\n"));
         return 1;
     }
     if (f.inicio == .ilegible or f.envio == .ilegible or f.ciegas > 0) {
-        try w.writeAll("  NO CONCLUYENTE  Hay fuentes que no pude leer o entender. No lo tomes como «sin señales».\n");
+        try w.writeAll(tr("  NO CONCLUYENTE  Hay fuentes que no pude leer o entender. No lo tomes como «sin señales».\n", "  INCONCLUSIVE  There are sources I couldn't read or understand. Don't take this as \"no signs\".\n"));
         return 3;
     }
     if (f.perfiles == 0 and !exp.historial) {
-        try w.writeAll("  SIN DATOS     No hay rastro de Claude Desktop aquí. No puedo concluir nada.\n");
+        try w.writeAll(tr("  SIN DATOS     No hay rastro de Claude Desktop aquí. No puedo concluir nada.\n", "  NO DATA       There's no trace of Claude Desktop here. I can't conclude anything.\n"));
         return 3;
     }
     if (exp.historial and exp.con + exp.dudosas == 0) {
-        try w.writeAll("  SIN EXPOSICIÓN CONOCIDA  Ninguna versión que dpkg registró en esas fechas trae rastros del módulo.\n");
+        try w.writeAll(tr("  SIN EXPOSICIÓN CONOCIDA  Ninguna versión que dpkg registró en esas fechas trae rastros del módulo.\n", "  NO KNOWN EXPOSURE  None of the versions dpkg recorded on those dates has traces of the module.\n"));
         return 0;
     }
-    try w.writeAll("  SIN SEÑALES   No hay marcas de que se ejecutara. Es buena señal, no una garantía.\n");
-    if (exp.con > 0) try w.writeAll("                Sí tuviste instalada una versión que lo trae.\n");
-    if (exp.dudosas > 0) try w.writeAll("                Tuviste versiones que no he analizado.\n");
-    if (!exp.historial) try w.writeAll("                No sé qué versiones tuviste en esas fechas.\n");
+    try w.writeAll(tr("  SIN SEÑALES   No hay marcas de que se ejecutara. Es buena señal, no una garantía.\n", "  NO SIGNS      There are no marks showing that it ran. That's a good sign, not a guarantee.\n"));
+    if (exp.con > 0) try w.writeAll(tr("                Sí tuviste instalada una versión que lo trae.\n", "                You did have a version installed that includes it.\n"));
+    if (exp.dudosas > 0) try w.writeAll(tr("                Tuviste versiones que no he analizado.\n", "                You had versions I haven't analyzed.\n"));
+    if (!exp.historial) try w.writeAll(tr("                No sé qué versiones tuviste en esas fechas.\n", "                I don't know which versions you had on those dates.\n"));
     return 0;
 }

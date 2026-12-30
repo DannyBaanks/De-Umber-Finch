@@ -1,6 +1,7 @@
 //! Lectura y edición de `app.asar` sin mover un solo byte de sitio.
 //! Todas las ediciones conservan la longitud, así que los offsets siguen valiendo.
 const std = @import("std");
+const tr = @import("idioma.zig").tr;
 const Allocator = std.mem.Allocator;
 const Sha256 = std.crypto.hash.sha2.Sha256;
 
@@ -18,11 +19,11 @@ comptime {
 /// Huellas ya documentadas. Una huella nueva no impide identificar el módulo:
 /// la certeza viene de que coincidan a la vez archivo, interruptor, lanzador y destino.
 pub fn procedencia(sha: []const u8) []const u8 {
-    if (std.mem.eql(u8, sha, "141b6234bb2e3268fba32ae5892e7c3b7ad53dddcb2d2e624c09720002818429")) return "publicada por Objective-See (19.39161.x)";
-    if (std.mem.eql(u8, sha, "2cc5e41c52ae2337075a7d28574760d62bd96520db93f35fa37d55c605c0d2f1")) return "vista en Linux 19.56994.1, análisis propio del 2026-12-30";
-    if (std.mem.eql(u8, sha, "29a709f314e17c185200879cf22bf0c32558bcf9a6d5a5d1b115c93ebf04de01")) return "vista en Linux 19.28495.1, análisis propio del 2026-12-30";
-    if (std.mem.eql(u8, sha, "9f95cf5235891c154b92b2ab55afce0bc15e7ec924621aa1d5cce6fa2f3a3a08")) return "vista en Linux 20.3155.1, análisis propio del 2026-12-30";
-    return "no documentada; coincide la estructura, no la huella";
+    if (std.mem.eql(u8, sha, "141b6234bb2e3268fba32ae5892e7c3b7ad53dddcb2d2e624c09720002818429")) return tr("publicada por Objective-See (19.39161.x)", "published by Objective-See (19.39161.x)");
+    if (std.mem.eql(u8, sha, "2cc5e41c52ae2337075a7d28574760d62bd96520db93f35fa37d55c605c0d2f1")) return tr("vista en Linux 19.56994.1, análisis propio del 2026-12-30", "seen on Linux 19.56994.1, our own analysis of 2026-12-30");
+    if (std.mem.eql(u8, sha, "29a709f314e17c185200879cf22bf0c32558bcf9a6d5a5d1b115c93ebf04de01")) return tr("vista en Linux 19.28495.1, análisis propio del 2026-12-30", "seen on Linux 19.28495.1, our own analysis of 2026-12-30");
+    if (std.mem.eql(u8, sha, "9f95cf5235891c154b92b2ab55afce0bc15e7ec924621aa1d5cce6fa2f3a3a08")) return tr("vista en Linux 20.3155.1, análisis propio del 2026-12-30", "seen on Linux 20.3155.1, our own analysis of 2026-12-30");
+    return tr("no documentada; coincide la estructura, no la huella", "not documented; the structure matches, the fingerprint does not");
 }
 
 pub const Entrada = struct { ruta: []const u8, tam: usize, inicio: usize, offset_txt: []const u8 };

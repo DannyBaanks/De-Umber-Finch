@@ -12,7 +12,8 @@ idioma="${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}"
 case "$idioma" in ""|C|C.*|POSIX) idioma="$(sed -n 's/^LANG="\{0,1\}\([^"]*\).*/\1/p' /etc/default/locale 2>/dev/null | tail -1)";; esac
 di() { case "$idioma" in es*) printf '%s' "$1";; *) printf '%s' "$2";; esac; }
 
-salida="$(timeout 120 /opt/de-umber-finch/de-umber-finch observar "$app" 2>&1)"
+# En español siempre: es lo que busca «hay». El mensaje sí va en el idioma de la persona.
+salida="$(timeout 120 /opt/de-umber-finch/de-umber-finch observar "$app" --idioma es 2>&1)"
 hay() { grep -qE "^($1) " <<<"$salida"; }
 avisa=si
 if hay PRESENTE; then m="$(di 'Claude Desktop cambió y trae Umber Finch. Abre De-Umber Finch para quitarlo.' 'Claude Desktop changed and includes Umber Finch. Open De-Umber Finch to remove it.')"

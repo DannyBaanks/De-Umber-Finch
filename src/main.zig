@@ -5,11 +5,13 @@ const builtin = @import("builtin");
 const pq = @import("paquete.zig");
 const libro = @import("libro.zig");
 const forense = @import("forense.zig");
+const idioma = @import("idioma.zig");
+const tr = idioma.tr;
 const Io = std.Io;
 const Dir = Io.Dir;
 
 const max_asar = 2 << 30;
-const uso =
+const uso_es =
     \\De-Umber Finch: detecta Umber Finch en Claude Desktop y hace lo que tú decidas
     \\
     \\  de-umber-finch observar  [RUTA...]             solo mira: no escribe nada, ni recibos
@@ -22,9 +24,32 @@ const uso =
     \\Sin --confirmo solo enseña el plan. Sin RUTA revisa los lugares habituales.
     \\--registro CARPETA cambia dónde se guardan los recibos.
     \\En forense, --casa CARPETA y --dpkg CARPETA analizan otro usuario o un disco montado.
+    \\--idioma es|en cambia el idioma; normalmente es el de tu sistema.
     \\Salida: 0 limpio, bloqueado o permitido; 1 presente; 2 error; 3 dudoso.
     \\
 ;
+const uso_en =
+    \\De-Umber Finch: finds Umber Finch in Claude Desktop and does what you decide
+    \\
+    \\  de-umber-finch scan      [PATH...]            only looks: writes nothing, not even receipts
+    \\  de-umber-finch block     [PATH...] --confirm  turns it off; keeps the originals
+    \\  de-umber-finch allow     [PATH...] --confirm  records that you accept it and leaves it as is
+    \\  de-umber-finch restore   [PATH...] --confirm  undoes the block byte for byte
+    \\  de-umber-finch forensics                      looks for signs that it ran; read-only
+    \\  de-umber-finch receipts                       shows and verifies the log
+    \\
+    \\Without --confirm it only shows the plan. Without PATH it checks the usual places.
+    \\--log FOLDER changes where receipts are stored.
+    \\In forensics, --home FOLDER and --dpkg FOLDER examine another user or a mounted disk.
+    \\--lang es|en changes the language; by default it follows your system.
+    \\Exit code: 0 clean, blocked or allowed; 1 present; 2 error; 3 unsure.
+    \\
+;
+
+/// Cada orden y opción se acepta en los dos idiomas, sea cual sea el del sistema.
+fn es(arg: []const u8, a: []const u8, b: []const u8) bool {
+    return std.mem.eql(u8, arg, a) or std.mem.eql(u8, arg, b);
+}
 
 const Respaldo = struct { version: u32, sha_original: []const u8, sha_bloqueado: []const u8, ediciones: []const Cambio };
 const Cambio = struct { pos: usize, antes: []const u8 };
@@ -48,6 +73,12 @@ const Ctx = struct {
     }
 };
 const Orden = enum { observar, bloquear, permitir, restaurar };
+const ordenes = std.StaticStringMap(Orden).initComptime(.{
+    .{ "observar", .observar },   .{ "scan", .observar },
+    .{ "bloquear", .bloquear },   .{ "block", .bloquear },
+    .{ "permitir", .permitir },   .{ "allow", .permitir },
+    .{ "restaurar", .restaurar }, .{ "restore", .restaurar },
+});
 
 pub fn main(init: std.process.Init) !u8 {
     var buf: [4096]u8 = undefined;
@@ -56,11 +87,22 @@ pub fn main(init: std.process.Init) !u8 {
     defer w.flush() catch {};
     const a = init.arena.allocator();
     const args = try init.minimal.args.toSlice(a);
+    idioma.espanol = idioma.delSistema(init.environ_map);
+    // Antes que nada: hasta los errores de las demás opciones salen en el idioma pedido.
+    for (args, 0..) |x, k| if (es(x, "--idioma", "--lang")) {
+        const v = if (k + 1 < args.len) args[k + 1] else "";
+        if (!es(v, "es", "en")) {
+            try w.writeAll(tr("--idioma acepta es o en.\n", "--lang accepts es or en.\n"));
+            return 2;
+        }
+        idioma.espanol = std.mem.eql(u8, v, "es");
+    };
+    const uso = tr(uso_es, uso_en);
     if (args.len < 2) {
         try w.writeAll(uso);
         return 2;
     }
-    if (std.mem.eql(u8, args[1], "ayuda") or std.mem.eql(u8, args[1], "--help")) {
+    if (es(args[1], "ayuda", "help") or es(args[1], "--help", "-h")) {
         try w.writeAll(uso);
         return 0;
     }
@@ -71,37 +113,39 @@ pub fn main(init: std.process.Init) !u8 {
     var pedidas: std.ArrayList([]const u8) = .empty;
     var i: usize = 2;
     while (i < args.len) : (i += 1) {
-        if (std.mem.eql(u8, args[i], "--confirmo")) {
+        if (es(args[i], "--confirmo", "--confirm")) {
             confirmo = true;
-        } else if (std.mem.eql(u8, args[i], "--registro") and i + 1 < args.len) {
+        } else if (es(args[i], "--idioma", "--lang")) {
+            i += 1;
+        } else if (es(args[i], "--registro", "--log") and i + 1 < args.len) {
             i += 1;
             registro = args[i];
-        } else if (std.mem.eql(u8, args[i], "--casa") and i + 1 < args.len) {
+        } else if (es(args[i], "--casa", "--home") and i + 1 < args.len) {
             i += 1;
             casa_forense = args[i];
         } else if (std.mem.eql(u8, args[i], "--dpkg") and i + 1 < args.len) {
             i += 1;
             dpkg = args[i];
         } else if (std.mem.startsWith(u8, args[i], "-")) {
-            try w.print("No conozco la opción «{s}».\n\n{s}", .{ args[i], uso });
+            try idioma.print(w, "No conozco la opción «{s}».\n\n{s}", "Unknown option: {s}\n\n{s}", .{ args[i], uso });
             return 2;
         } else try pedidas.append(a, args[i]);
     }
     const sistema = "/var/lib/de-umber-finch";
     const root = builtin.os.tag == .linux and std.os.linux.geteuid() == 0;
     const casa = init.environ_map.get("HOME");
-    if (std.mem.eql(u8, args[1], "forense")) {
+    if (es(args[1], "forense", "forensics")) {
         const h = casa_forense orelse casa orelse {
-            try w.writeAll("ERROR     No sé cuál es tu carpeta personal; usa --casa CARPETA.\n");
+            try w.writeAll(tr("ERROR     No sé cuál es tu carpeta personal; usa --casa CARPETA.\n", "ERROR     I can't tell which one is your home folder; use --home FOLDER.\n"));
             return 2;
         };
         return forense.correr(init.io, a, w, h, dpkg);
     }
     const carpeta = registro orelse if (root or casa == null) sistema else try std.fs.path.join(a, &.{ casa.?, ".local/state/de-umber-finch" });
     const lb: libro.Libro = .{ .io = init.io, .carpeta = carpeta };
-    if (std.mem.eql(u8, args[1], "recibos")) return lb.mostrar(a, w);
-    const orden = std.meta.stringToEnum(Orden, args[1]) orelse {
-        try w.print("No conozco la orden «{s}».\n\n{s}", .{ args[1], uso });
+    if (es(args[1], "recibos", "receipts")) return lb.mostrar(a, w);
+    const orden = ordenes.get(args[1]) orelse {
+        try idioma.print(w, "No conozco la orden «{s}».\n\n{s}", "Unknown command: {s}\n\n{s}", .{ args[1], uso });
         return 2;
     };
     var c: Ctx = .{ .io = init.io, .a = init.gpa, .w = w, .confirmo = confirmo, .libro = lb, .otro = .{ .io = init.io, .carpeta = if (registro) |x| x else sistema } };
@@ -121,8 +165,8 @@ pub fn main(init: std.process.Init) !u8 {
                 try rutas.append(a, try std.fs.path.join(a, &.{ h, x }));
     }
     for (rutas.items) |r| try mirar(&c, orden, r, pedidas.items.len > 0);
-    if (c.sin_ver > 0) try w.print("NOTA      {d} carpetas sin permiso de lectura; con sudo se incluyen.\n", .{c.sin_ver});
-    if (c.vistos == 0 and c.peor == 0) try w.writeAll("LIMPIO    No encontré ningún paquete de Claude Desktop ni el módulo suelto.\n");
+    if (c.sin_ver > 0) try idioma.print(w, "NOTA      {d} carpetas sin permiso de lectura; con sudo se incluyen.\n", "NOTE      {d} folders without read permission; use sudo to include them.\n", .{c.sin_ver});
+    if (c.vistos == 0 and c.peor == 0) try w.writeAll(tr("LIMPIO    No encontré ningún paquete de Claude Desktop ni el módulo suelto.\n", "CLEAN     I found no Claude Desktop package and no loose copy of the module.\n"));
     return c.peor;
 }
 
@@ -176,7 +220,7 @@ fn archivo(c: *Ctx, orden: Orden, ruta: []const u8, pedida: bool) !void {
     if (std.mem.eql(u8, std.fs.path.basename(ruta), pq.modulo)) {
         c.vistos += 1;
         c.nota(3);
-        return c.w.print("SUELTO    {s}\n          Copia del módulo fuera de un paquete. Sola no se ejecuta; no la toco.\n", .{ruta});
+        return idioma.print(c.w, "SUELTO    {s}\n          Copia del módulo fuera de un paquete. Sola no se ejecuta; no la toco.\n", "LOOSE     {s}\n          A copy of the module outside a package. It can't run by itself; I leave it alone.\n", .{ruta});
     }
     procesar(c, orden, ruta, pedida) catch |e| try fallo(c, ruta, e);
 }
@@ -188,17 +232,17 @@ fn fallo(c: *Ctx, ruta: []const u8, e: anyerror) !void {
 
 fn explicar(e: anyerror) []const u8 {
     return switch (e) {
-        error.AccessDenied, error.PermissionDenied => "sin permiso; repite con sudo",
-        error.FileNotFound => "no existe",
-        error.NoEsAsar => "no es un paquete .asar válido",
-        error.EncabezadoInesperado => "el paquete tiene un formato que no conozco; no lo toqué",
-        error.CambioDuranteElTrabajo => "el archivo cambió mientras trabajaba; no lo toqué",
-        error.SinRespaldo => "no hay un respaldo de De-Umber Finch para esta versión",
-        error.RespaldoNoCuadra => "el respaldo no reproduce el original; no lo toqué",
-        error.VerificacionFallida => "la comprobación final falló; no lo toqué",
-        error.QuedoDistinto => "el archivo quedó distinto de lo planeado; revisa los recibos",
-        error.LibroRoto => "el registro de recibos está dañado; no hice cambios",
-        error.PlataformaNoSoportada => "bloquear solo está soportado en Linux; actualiza la app",
+        error.AccessDenied, error.PermissionDenied => tr("sin permiso; repite con sudo", "permission denied; try again with sudo"),
+        error.FileNotFound => tr("no existe", "does not exist"),
+        error.NoEsAsar => tr("no es un paquete .asar válido", "not a valid .asar package"),
+        error.EncabezadoInesperado => tr("el paquete tiene un formato que no conozco; no lo toqué", "the package has a format I don't recognize; I didn't touch it"),
+        error.CambioDuranteElTrabajo => tr("el archivo cambió mientras trabajaba; no lo toqué", "the file changed while I was working; I didn't touch it"),
+        error.SinRespaldo => tr("no hay un respaldo de De-Umber Finch para esta versión", "there is no De-Umber Finch backup for this version"),
+        error.RespaldoNoCuadra => tr("el respaldo no reproduce el original; no lo toqué", "the backup doesn't reproduce the original; I didn't touch it"),
+        error.VerificacionFallida => tr("la comprobación final falló; no lo toqué", "the final check failed; I didn't touch it"),
+        error.QuedoDistinto => tr("el archivo quedó distinto de lo planeado; revisa los recibos", "the file isn't what was planned; check the receipts"),
+        error.LibroRoto => tr("el registro de recibos está dañado; no hice cambios", "the receipt log is damaged; I changed nothing"),
+        error.PlataformaNoSoportada => tr("bloquear solo está soportado en Linux; actualiza la app", "blocking is only supported on Linux; update the app instead"),
         else => @errorName(e),
     };
 }
@@ -214,7 +258,7 @@ fn procesar(c: *Ctx, orden: Orden, ruta: []const u8, pedida: bool) !void {
         // Hay muchas apps Electron: solo se nombran si se pidieron o son de Claude.
         if (pedida or std.ascii.indexOfIgnoreCase(ruta, "claude") != null) {
             c.vistos += 1;
-            try c.w.print("LIMPIO    {s}\n", .{ruta});
+            try c.w.print("{s}{s}\n", .{ tr("LIMPIO    ", "CLEAN     "), ruta });
         }
         return;
     }
@@ -230,23 +274,34 @@ fn procesar(c: *Ctx, orden: Orden, ruta: []const u8, pedida: bool) !void {
         .presente => {
             const permitido = c.libro.permitido(a, &sha) or c.otro.permitido(a, &sha);
             if (!permitido) c.nota(1);
-            try c.w.print("{s} {s}\n", .{ if (permitido) "PERMITIDO" else "PRESENTE ", ruta });
-            try c.w.print(
+            try c.w.print("{s} {s}\n", .{ if (permitido) tr("PERMITIDO", "ALLOWED  ") else tr("PRESENTE ", "PRESENT  "), ruta });
+            try idioma.print(c.w,
                 \\          Módulo cifrado: {d} bytes, sha256 {s}
                 \\          Huella {s}.
                 \\          Interruptor remoto en {d} sitios; dirección de envío en {d}.
                 \\          Está instalado. Eso no prueba que se haya ejecutado, ni que no.
                 \\
+            ,
+                \\          Encrypted module: {d} bytes, sha256 {s}
+                \\          Fingerprint {s}.
+                \\          Remote switch in {d} place(s); sending address in {d}.
+                \\          It is installed. That doesn't prove it ran, or that it didn't.
+                \\
             , .{ inf.modulo_tam, inf.modulo_sha, pq.procedencia(&inf.modulo_sha), inf.interruptores, inf.destinos });
-            if (permitido) try c.w.writeAll("          Lo aceptaste para esta versión exacta de la app.\n");
+            if (permitido) try c.w.writeAll(tr("          Lo aceptaste para esta versión exacta de la app.\n", "          You accepted it for this exact version of the app.\n"));
         },
-        .bloqueado => try c.w.print("BLOQUEADO {s}\n          Interruptor anulado, módulo vacío y dirección de envío anulada.\n", .{ruta}),
+        .bloqueado => try idioma.print(c.w, "BLOQUEADO {s}\n          Interruptor anulado, módulo vacío y dirección de envío anulada.\n", "BLOCKED   {s}\n          Switch disabled, module emptied and sending address disabled.\n", .{ruta}),
         .desconocido => {
             c.nota(3);
-            try c.w.print(
+            try idioma.print(c.w,
                 \\DUDOSO    {s}
                 \\          Hay rastros de Umber Finch, pero no en la forma que sé bloquear.
                 \\          módulo={d} bytes, menciones={d}, en caché precompilada={d}. No lo toqué.
+                \\
+            ,
+                \\UNSURE    {s}
+                \\          There are traces of Umber Finch, but not in the form I know how to block.
+                \\          module={d} bytes, mentions={d}, in precompiled cache={d}. I didn't touch it.
                 \\
             , .{ ruta, inf.modulo_tam, inf.menciones, inf.en_cache });
         },
@@ -266,7 +321,7 @@ fn bloquear(c: *Ctx, a: std.mem.Allocator, ruta: []const u8, p: pq.Paquete, inf:
     const nuevo = try pq.Paquete.abrir(a, p.datos);
     if (nuevo.revisar().estado != .bloqueado) return error.VerificacionFallida;
     const sha1 = pq.hex(p.datos);
-    try c.w.print(
+    try idioma.print(c.w,
         \\PLAN      {s}
         \\          1. Anular el interruptor remoto en {d} sitios.
         \\          2. Vaciar umber-finch.bin ({d} bytes) y guardar el original.
@@ -275,10 +330,19 @@ fn bloquear(c: *Ctx, a: std.mem.Allocator, ruta: []const u8, p: pq.Paquete, inf:
         \\          Esto modifica un archivo de la app: antes {s}
         \\                                          después {s}
         \\
+    ,
+        \\PLAN      {s}
+        \\          1. Disable the remote switch in {d} place(s).
+        \\          2. Empty umber-finch.bin ({d} bytes) and keep the original.
+        \\          3. Disable the sending address in {d} place(s).
+        \\          4. Recalculate the package's internal checksums.
+        \\          This modifies a file of the app: before {s}
+        \\                                           after  {s}
+        \\
     , .{ ruta, inf.interruptores, inf.modulo_tam, inf.destinos, sha0, sha1 });
     if (!c.confirmo) {
         c.nota(1);
-        return c.w.writeAll("          No cambié nada. Repite con --confirmo para aplicarlo.\n");
+        return c.w.writeAll(tr("          No cambié nada. Repite con --confirmo para aplicarlo.\n", "          I changed nothing. Repeat with --confirm to apply it.\n"));
     }
     // Sin registro no hay cambio.
     try c.libro.anotar(a, .{ .accion = "bloquear", .resultado = "iniciado", .ruta = ruta, .sha_antes = &sha0, .sha_despues = &sha1 });
@@ -294,7 +358,7 @@ fn bloquear(c: *Ctx, a: std.mem.Allocator, ruta: []const u8, p: pq.Paquete, inf:
     try reemplazar(c, a, ruta, p.datos, ruta, &sha0);
     try comprobar(c, a, ruta, &sha1);
     try c.libro.anotar(a, .{ .accion = "bloquear", .resultado = "hecho", .ruta = ruta, .sha_antes = &sha0, .sha_despues = &sha1 });
-    try c.w.print("BLOQUEADO {s}\n          {d} ediciones. Originales guardados en {s}\n", .{ ruta, eds.len, resp });
+    try idioma.print(c.w, "BLOQUEADO {s}\n          {d} ediciones. Originales guardados en {s}\n", "BLOCKED   {s}\n          {d} edits. Originals saved in {s}\n", .{ ruta, eds.len, resp });
     try avisarAbierta(c, ruta);
 }
 
@@ -312,23 +376,23 @@ fn restaurar(c: *Ctx, a: std.mem.Allocator, ruta: []const u8, datos: []u8) !void
         _ = std.fmt.hexToBytes(datos[x.pos..][0..n], x.antes) catch return error.RespaldoNoCuadra;
     }
     if (!std.mem.eql(u8, &pq.hex(datos), r.sha_original)) return error.RespaldoNoCuadra;
-    if (!c.confirmo) return c.w.print("PLAN      {s}\n          Volver al original, con Umber Finch instalado. No cambié nada; repite con --confirmo.\n", .{ruta});
+    if (!c.confirmo) return idioma.print(c.w, "PLAN      {s}\n          Volver al original, con Umber Finch instalado. No cambié nada; repite con --confirmo.\n", "PLAN      {s}\n          Go back to the original, with Umber Finch installed. I changed nothing; repeat with --confirm.\n", .{ruta});
     try c.libro.anotar(a, .{ .accion = "restaurar", .resultado = "iniciado", .ruta = ruta, .sha_antes = &sha1, .sha_despues = r.sha_original });
     try reemplazar(c, a, ruta, datos, ruta, &sha1);
     try comprobar(c, a, ruta, r.sha_original);
     try c.libro.anotar(a, .{ .accion = "restaurar", .resultado = "hecho", .ruta = ruta, .sha_antes = &sha1, .sha_despues = r.sha_original });
-    try c.w.print("RESTAURADO {s}\n          Idéntico al original (sha256 {s}). Umber Finch vuelve a estar instalado.\n", .{ ruta, r.sha_original });
+    try idioma.print(c.w, "RESTAURADO {s}\n          Idéntico al original (sha256 {s}). Umber Finch vuelve a estar instalado.\n", "RESTORED  {s}\n          Identical to the original (sha256 {s}). Umber Finch is installed again.\n", .{ ruta, r.sha_original });
     try avisarAbierta(c, ruta);
 }
 
 fn permitir(c: *Ctx, a: std.mem.Allocator, ruta: []const u8, datos: []const u8) !void {
     if (!c.confirmo) {
         c.nota(1);
-        return c.w.print("PLAN      {s}\n          Anotar que aceptas Umber Finch en esta versión. No anoté nada; repite con --confirmo.\n", .{ruta});
+        return idioma.print(c.w, "PLAN      {s}\n          Anotar que aceptas Umber Finch en esta versión. No anoté nada; repite con --confirmo.\n", "PLAN      {s}\n          Record that you accept Umber Finch in this version. I recorded nothing; repeat with --confirm.\n", .{ruta});
     }
     const sha = pq.hex(datos);
     try c.libro.anotar(a, .{ .accion = "permitir", .resultado = "hecho", .ruta = ruta, .sha_antes = &sha, .sha_despues = &sha });
-    try c.w.print("PERMITIDO {s}\n          No cambié la app. Si se actualiza, te volveré a preguntar.\n", .{ruta});
+    try idioma.print(c.w, "PERMITIDO {s}\n          No cambié la app. Si se actualiza, te volveré a preguntar.\n", "ALLOWED   {s}\n          I didn't change the app. If it updates, I'll ask you again.\n", .{ruta});
 }
 
 /// Relee del disco: el recibo «hecho» solo se escribe si el archivo quedó como se planeó.
@@ -378,5 +442,5 @@ fn avisarAbierta(c: *Ctx, ruta: []const u8) !void {
         const k = d.readLink(c.io, std.fmt.bufPrint(&nb, "{s}/exe", .{e.name}) catch continue, &lb) catch continue;
         if (k > base.len and std.mem.startsWith(u8, lb[0..k], base) and lb[base.len] == '/') n += 1;
     }
-    if (n > 0) try c.w.print("          La app está abierta ({d} procesos) y usa lo que cargó al arrancar: ciérrala del todo y ábrela.\n", .{n});
+    if (n > 0) try idioma.print(c.w, "          La app está abierta ({d} procesos) y usa lo que cargó al arrancar: ciérrala del todo y ábrela.\n", "          The app is open ({d} processes) and uses what it loaded at startup: quit it completely and reopen it.\n", .{n});
 }

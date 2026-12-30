@@ -2,12 +2,20 @@
 //! La cadena delata ediciones o cortes por en medio. No protege de quien reescriba todo el archivo
 //! ni delata que se borren las últimas líneas.
 const std = @import("std");
+const idioma = @import("idioma.zig");
 const hex = @import("paquete.zig").hex;
 const Dir = std.Io.Dir;
 const Allocator = std.mem.Allocator;
 
 pub const Hecho = struct { accion: []const u8, resultado: []const u8, ruta: []const u8, sha_antes: []const u8, sha_despues: []const u8 };
 const Recibo = struct { n: usize, unix: i64, accion: []const u8, resultado: []const u8, ruta: []const u8, sha_antes: []const u8, sha_despues: []const u8, previo: []const u8 };
+
+/// El archivo guarda siempre las mismas palabras, para que la cadena no dependa del idioma.
+fn palabra(p: []const u8) []const u8 {
+    if (idioma.espanol) return p;
+    const en = std.StaticStringMap([]const u8).initComptime(.{ .{ "bloquear", "block" }, .{ "permitir", "allow" }, .{ "restaurar", "restore" }, .{ "iniciado", "started" }, .{ "hecho", "done" } });
+    return en.get(p) orelse p;
+}
 const genesis: [64]u8 = @splat('0');
 
 pub const Libro = struct {
@@ -78,13 +86,13 @@ pub const Libro = struct {
             return 2;
         };
         const c = verificar(a, txt) catch {
-            try w.print("ROTO      {s}: la cadena de recibos no cuadra; alguien o algo la modificó.\n", .{l.carpeta});
+            try idioma.print(w, "ROTO      {s}: la cadena de recibos no cuadra; alguien o algo la modificó.\n", "BROKEN    {s}: the receipt chain doesn't add up; someone or something modified it.\n", .{l.carpeta});
             return 2;
         };
         for (c.recibos) |r| {
-            try w.print("{d:>4}  @{d}  {s}: {s}\n      {s}\n      {s} -> {s}\n", .{ r.n, r.unix, r.accion, r.resultado, r.ruta, r.sha_antes[0..@min(16, r.sha_antes.len)], r.sha_despues[0..@min(16, r.sha_despues.len)] });
+            try w.print("{d:>4}  @{d}  {s}: {s}\n      {s}\n      {s} -> {s}\n", .{ r.n, r.unix, palabra(r.accion), palabra(r.resultado), r.ruta, r.sha_antes[0..@min(16, r.sha_antes.len)], r.sha_despues[0..@min(16, r.sha_despues.len)] });
         }
-        try w.print("CADENA OK {d} recibos en {s}. Último: {s}\n", .{ c.recibos.len, l.carpeta, c.ultimo });
+        try idioma.print(w, "CADENA OK {d} recibos en {s}. Último: {s}\n", "CHAIN OK  {d} receipts in {s}. Last: {s}\n", .{ c.recibos.len, l.carpeta, c.ultimo });
         return 0;
     }
 };

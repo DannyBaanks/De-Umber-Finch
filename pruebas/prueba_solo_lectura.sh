@@ -8,7 +8,7 @@ app="${DUF_APP:-/usr/lib/claude-desktop}"
 dice() { n=$((n+1)); if [ "$2" = "$3" ]; then echo "ok     $1"; else echo "FALLA  $1: «$2», esperaba «$3»"; f=$((f+1)); fi; }
 # Contenido, permisos, dueño, tamaño y fechas de modificación y cambio de cada archivo legible.
 foto() { find "$1" -printf '%p %y %m %u %g %s %T@ %C@\n' 2>/dev/null | sort; find "$1" -type f -readable -print0 2>/dev/null | sort -z | xargs -0r sha256sum; }
-mirar() { strace -f -qq -o "$t/$1.traza" -e trace=%file,%network,ftruncate,fchmod,fchown,fallocate,copy_file_range,sendfile,io_uring_setup "$bin" "${@:2}" > "$t/$1.txt" 2>&1; }
+mirar() { strace -f -qq -o "$t/$1.traza" -e trace=%file,%network,ftruncate,fchmod,fchown,fallocate,copy_file_range,sendfile,io_uring_setup "$bin" "${@:2}" --idioma es > "$t/$1.txt" 2>&1; }
 # Aperturas para escribir y cambios en archivos.
 escribe() { grep -E 'O_WRONLY|O_RDWR|O_CREAT|O_TRUNC|(rename|unlink|mkdir|rmdir|link|symlink|truncate|chmod|chown|utimens|mknod|setxattr|removexattr|fallocate|copy_file_range|io_uring_setup)[a-z0-9]*\(' "$t/$1.traza" | grep -vcE '"/dev/(null|tty)"|readlink(at)?\('; }
 red() { grep -cE '(socket|connect|sendto|sendmsg|bind)\(' "$t/$1.traza"; }
