@@ -82,7 +82,7 @@ pub fn correr(io: Io, a: Allocator, w: *Io.Writer, casa: []const u8, registros: 
     try w.writeAll(
         \\
         \\4. Lo que esto no puede decirte
-        \\  - Qué datos se enviaron. El informe sale cifrado y el servidor elige qué pide.
+        \\  - Qué datos se enviaron. La app no guarda copia del informe, una parte va cifrada y el servidor elige qué pide.
         \\  - Si alguien borró las marcas, o si corrió por la vía «grant», que no deja la de permiso.
         \\  - Lo que pasó en otros usuarios de este equipo, o en el teléfono.
         \\  Qué podía recoger, comparado con lo que Anthropic declaró: HALLAZGOS.md

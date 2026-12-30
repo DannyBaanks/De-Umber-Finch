@@ -19,22 +19,23 @@ Las tablas de abajo hablan de **capacidad**. Lo único que habla de tu equipo es
 
 `pruebas/sintetico.cjs` ejecuta el lanzador real de 19.56994.1 contra un servidor falso que pide todo.
 
-| Dato | En el comunicado |
-|---|---|
-| Procesador, núcleos, memoria, gráfica y su controlador | Sí, como «Hardware» |
-| Idioma, país, zona horaria | Sí |
-| Proxy en uso | Sí |
-| Conteo de teclas, clics, movimientos y rueda durante 5 s en la ventana de Claude | **No** |
-| Pantallas: cantidad, resolución, frecuencia, escala | **No** |
-| Batería, minutos encendido, inactividad, sesión bloqueada | **No** |
-| Tamaño del disco de la carpeta personal | **No** (menciona el modelo) |
-| Herramientas de desarrollador abiertas | **No** |
-| Si la app corre como root; qué almacén de claves usa | **No** |
-| Ruta de datos de la app, que suele incluir el nombre de usuario del sistema | **No**; se entrega al módulo cifrado, no se sabe si sale |
-| Identificador aleatorio persistente guardado en el llavero | **No** de forma explícita; se entrega al módulo cifrado |
+| Dato | En el comunicado | Por dónde va |
+|---|---|---|
+| Procesador, núcleos, memoria, gráfica y su controlador | Sí, como «Hardware» | Legible en el informe |
+| Idioma, país, zona horaria | Sí | Legible en el informe |
+| Pantallas: cantidad, resolución, frecuencia, escala | **No** | Legible en el informe |
+| Batería, minutos encendido, inactividad, sesión bloqueada | **No** | Legible en el informe |
+| Tamaño del disco de la carpeta personal | **No** (menciona el modelo) | Legible en el informe |
+| Si la app corre como root | **No** | Legible en el informe |
+| Conteo de teclas, clics, movimientos y rueda durante 5 s en la ventana de Claude | **No** | Entregado al módulo cifrado |
+| Proxy en uso | Sí | Entregado al módulo cifrado |
+| Herramientas de desarrollador abiertas; qué almacén de claves usa | **No** | Entregado al módulo cifrado |
+| Ruta de datos de la app, que suele incluir el nombre de usuario del sistema | **No** | Entregado al módulo cifrado |
+| Identificador aleatorio persistente guardado en el llavero | **No** de forma explícita | Entregado al módulo cifrado |
 
+- **Legible en el informe:** si el servidor lo pide y la app llega al último paso, ese dato sale. Viaja por HTTPS, como el resto de la app.
+- **Entregado al módulo cifrado:** no se sabe si sale. Es probable, pero no está demostrado.
 - El conteo no incluye qué tecla se pulsó: una tecla canario no apareció ni en los envíos ni en lo entregado al módulo.
-- El conteo se entrega al módulo cifrado. Que salga del equipo es probable, pero no está demostrado.
 - La lista del comunicado va precedida de «incluyó». Son **omisiones**, no una mentira demostrada.
 - Anthropic afirma que no leyó chats, documentos ni nada escrito. Lo del conteo es compatible con eso: cuenta pulsaciones, no texto.
 
@@ -51,7 +52,7 @@ Lo que no se puede comprobar desde fuera: que los identificadores se convirtiera
 ## Demostrado: cómo está construido
 
 - `umber-finch.bin` es WebAssembly cifrado con AES-256-GCM. La llave la entrega el servidor.
-- Su respuesta también va cifrada. El dueño del equipo no puede leer lo que sale.
+- Su respuesta también va cifrada, y el dueño del equipo no puede leerla. El resto del informe es texto legible dentro de la conexión HTTPS.
 - El módulo pregunta al sistema mediante `umberFinchAsk`, en el binario nativo. Esa función rechazó (`refused`) preguntas inventadas.
 
 ## Observado en el código máquina, sin ejecutarlo
@@ -80,8 +81,9 @@ Es una capacidad amplia. No se halló una lista de rutas permitidas, pero la lec
 | Escanear «solo lee» | `observar` anotaba un recibo en su propia carpeta. No tocaba Claude, pero sí escribía | 2026-12-30, antes de publicar. Ahora hay una prueba que lo vigila |
 | `umber-finch.json` significa que Umber Finch «arrancó», como ejecución demostrada | Solo significa que la app pidió permiso. Podía alarmar a alguien a quien nunca le recogieron nada | 2026-12-30, después de publicar |
 | El comunicado omitía datos, sin contar lo que sí admitía | Faltaba decir que reconoce que el código era demasiado amplio, y que hubo código parecido en los teléfonos | 2026-12-30, después de publicar |
+| El informe entero «iba cifrado» | Solo la parte del módulo. Lo demás es legible: pantallas, batería, inactividad y disco salen si el servidor los pide | 2026-12-30, después de publicar |
 
-El segundo error estaba a la vista en el lanzador que ya habíamos leído y en el comunicado que ya citábamos. ¿Ves otro? Abre un *issue*.
+Los tres últimos se podían ver en el lanzador que ya habíamos leído o en el comunicado que ya citábamos. ¿Ves otro? Abre un *issue*.
 
 ## Lo que no se hizo
 

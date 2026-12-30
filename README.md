@@ -45,7 +45,7 @@ Huellas SHA-256, fechas y origen de cada paquete: [docs/versiones.tsv](docs/vers
 
 ## Qué no hace
 
-- **No dice qué datos salieron de tu PC.** El informe iba cifrado. Lo que el código *podía* recoger, comparado con lo que Anthropic declaró, está en [docs/HALLAZGOS.md](docs/HALLAZGOS.md).
+- **No dice qué datos salieron de tu PC.** La app no guarda copia del informe, y una parte iba cifrada. Lo que el código *podía* recoger, comparado con lo que Anthropic declaró, está en [docs/HALLAZGOS.md](docs/HALLAZGOS.md).
 - **No descifra el módulo ni manda datos falsos.** No sirve para evadir controles antifraude.
 - **No usa la red** y no toca tu chat ni la telemetría normal de la app.
 - **No reconoce un módulo con otro nombre.** «Limpio» quiere decir que no están los rastros conocidos.
