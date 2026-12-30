@@ -1,16 +1,17 @@
 # Umber Finch: qué se puede demostrar
 
 Análisis del 2026-12-30 sobre los paquetes oficiales de Claude Desktop para Linux amd64. El lanzador analizado es el de 19.56994.1.
-Comparado con el [comunicado de Anthropic](https://support.claude.com/en/articles/19289096-removing-a-fraud-prevention-test-from-claude).
+Comparado con el [comunicado de Anthropic](https://support.claude.com/en/articles/19289096-removing-a-fraud-prevention-test-from-claude), leído el 2026-12-30.
 Este documento dice qué se recoge. A propósito no explica cómo falsificarlo.
 
-## Tres cosas distintas
+## Cuatro cosas distintas
 
 | Nivel | Qué quiere decir | Cómo se sabe | Qué no prueba |
 |---|---|---|---|
 | **Módulo presente** | El archivo está en tu app | `observar` | Que se ejecutara |
 | **Capacidad disponible** | El código puede recoger un dato si el servidor lo pide | `pruebas/sintetico.cjs` | Que lo recogiera en tu equipo |
-| **Ejecución demostrada** | Hay marcas de que arrancó o de que el servidor aceptó un informe | `forense` | Qué datos llevaba |
+| **Permiso pedido** | La app preguntó al servidor si podía revisar el equipo | `forense`: `PIDIÓ PERMISO` | Que recogiera o enviara datos |
+| **Ejecución demostrada** | El servidor aceptó un informe | `forense`: `ENVIADO` | Qué datos llevaba |
 
 Las tablas de abajo hablan de **capacidad**. Lo único que habla de tu equipo es `forense`.
 
@@ -35,6 +36,16 @@ Las tablas de abajo hablan de **capacidad**. Lo único que habla de tu equipo es
 - El conteo no incluye qué tecla se pulsó: una tecla canario no apareció ni en los envíos ni en lo entregado al módulo.
 - El conteo se entrega al módulo cifrado. Que salga del equipo es probable, pero no está demostrado.
 - La lista del comunicado va precedida de «incluyó». Son **omisiones**, no una mentira demostrada.
+- Anthropic afirma que no leyó chats, documentos ni nada escrito. Lo del conteo es compatible con eso: cuenta pulsaciones, no texto.
+
+## Lo que Anthropic reconoce
+
+- Que el código era **más amplio de lo que la prueba necesitaba** y podría haber dado acceso a datos que, según dice, no recogió. Coincide con lo que se observa en el binario nativo.
+- Que causó confusión sobre qué datos se recogían y por qué, y que buscará ser más transparente.
+- Que las apps de iOS y Android traían código de una prueba parecida. Dice que está apagado y que lo quitará. Aquí no se revisó.
+- Que las versiones corregidas son 20.3155.2 (canal estable) y 19.39161.8 (canal escalonado). Nuestra tabla llega a lo mismo por su cuenta.
+
+Lo que no se puede comprobar desde fuera: que los identificadores se convirtieran en huellas antes de enviarse, a cuántas cuentas llegó y que los datos se hayan borrado.
 - El servidor elige qué datos pide. Esto prueba capacidad, no lo que se envió de una persona concreta.
 
 ## Demostrado: cómo está construido
@@ -57,10 +68,20 @@ Es una capacidad amplia. No se halló una lista de rutas permitidas, pero la lec
 
 ## Señales de ejecución en un equipo
 
-- `~/.config/Claude/umber-finch.json`: se escribe antes del primer envío al abrir la app o iniciar sesión.
+- `~/.config/Claude/umber-finch.json`: la app lo escribe justo antes de pedir permiso al servidor, al abrirse o iniciar sesión. En ese momento no ha recogido nada. Con `--sin-permiso`, el servidor falso dice que no: queda esta marca, sale un solo mensaje, no se hace ninguna comprobación del equipo y el módulo no se abre. Ese mensaje sí lleva la cuenta y, si existe, el identificador de dispositivo que ya usa la app. El comunicado describe lo mismo: la app crea el archivo al pedir permiso, antes de recoger nada.
 - `umber-finch-3.json`: se escribe solo si el servidor aceptó el informe final y se creó el identificador persistente. Si existe, hubo envío. Comprobado con `pruebas/sintetico.cjs`, con y sin `--rechazar`.
 - `de-umber-finch forense` revisa estas marcas, el historial de versiones y los registros.
 - Si faltan, es una señal fuerte de que no corrió por esas vías. La vía `grant` no deja la primera marca, y los archivos se pueden borrar.
+
+## Errores nuestros
+
+| Qué decíamos | Qué era | Corregido |
+|---|---|---|
+| Escanear «solo lee» | `observar` anotaba un recibo en su propia carpeta. No tocaba Claude, pero sí escribía | 2026-12-30, antes de publicar. Ahora hay una prueba que lo vigila |
+| `umber-finch.json` significa que Umber Finch «arrancó», como ejecución demostrada | Solo significa que la app pidió permiso. Podía alarmar a alguien a quien nunca le recogieron nada | 2026-12-30, después de publicar |
+| El comunicado omitía datos, sin contar lo que sí admitía | Faltaba decir que reconoce que el código era demasiado amplio, y que hubo código parecido en los teléfonos | 2026-12-30, después de publicar |
+
+El segundo error estaba a la vista en el lanzador que ya habíamos leído y en el comunicado que ya citábamos. ¿Ves otro? Abre un *issue*.
 
 ## Lo que no se hizo
 
@@ -115,7 +136,7 @@ Anthropic puede retirar paquetes viejos; en ese caso quedan las huellas para com
 | Linux ARM64 | `NO PROBADO`: hay paquetes, no se revisaron | `NO PROBADO` | El programa publicado no corre ahí |
 | Flatpak, Snap, AppImage y empaquetados de terceros | `NO PROBADO` | Falta el historial de versiones; busca las marcas en la carpeta habitual | `NO PROBADO` |
 | macOS, Windows | `NO PROBADO` | `NO PROBADO` | No: rompería la firma de la app. Actualiza |
-| Teléfono, navegador | No se revisó | No se revisó | No aplica |
+| iOS, Android | No se revisó; Anthropic dice que había código parecido | No se revisó | No aplica. Actualiza |
 
 Un número de versión fuera de la tabla sale como «versión que no he analizado». `observar` funciona igual, porque mira el contenido.
 

@@ -83,7 +83,7 @@ pub fn correr(io: Io, a: Allocator, w: *Io.Writer, casa: []const u8, registros: 
         \\
         \\4. Lo que esto no puede decirte
         \\  - Qué datos se enviaron. El informe sale cifrado y el servidor elige qué pide.
-        \\  - Si alguien borró las marcas, o si corrió por la vía «grant», que no deja la de inicio.
+        \\  - Si alguien borró las marcas, o si corrió por la vía «grant», que no deja la de permiso.
         \\  - Lo que pasó en otros usuarios de este equipo, o en el teléfono.
         \\  Qué podía recoger, comparado con lo que Anthropic declaró: HALLAZGOS.md
         \\
@@ -196,7 +196,7 @@ fn perfiles(f: *F) !void {
 fn perfil(f: *F, ruta: []const u8) !void {
     f.perfiles += 1;
     try f.w.print("  {s}\n", .{f.corta(ruta)});
-    f.inicio = peor(f.inicio, try marca(f, ruta, "umber-finch.json", "inicio"));
+    f.inicio = peor(f.inicio, try marca(f, ruta, "umber-finch.json", "permiso pedido"));
     f.envio = peor(f.envio, try marca(f, ruta, "umber-finch-3.json", "informe aceptado"));
     try registro(f, try std.fs.path.join(f.a, &.{ ruta, "logs" }));
     try estadoInterruptor(f, try std.fs.path.join(f.a, &.{ ruta, "fcache" }));
@@ -221,7 +221,7 @@ fn marca(f: *F, carpeta: []const u8, nombre: []const u8, que: []const u8) !Marca
     }
     const n = v.?.object.count();
     try f.w.print("    Marca de {s} ({s}): {s}, {d} entrada(s)\n", .{ que, nombre, if (n == 0) "existe vacía" else "EXISTE", n });
-    // Los valores de la marca de inicio son horas en milisegundos. Las claves son huellas de cuenta: no se imprimen.
+    // Los valores de la marca de permiso son horas en milisegundos. Las claves son huellas de cuenta: no se imprimen.
     for (v.?.object.values()) |x| if (x == .integer) try fecha(f, x.integer);
     return if (n == 0) .vacia else .si;
 }
@@ -289,7 +289,9 @@ fn concluir(f: *F, exp: Exposicion) !u8 {
         return 1;
     }
     if (f.inicio == .si or f.en_registro > 0) {
-        try w.writeAll("  INICIADO      Probado: arrancó y llegó a preparar el contacto con el servidor.\n                No está probado que terminara ni que enviara el informe.\n");
+        // La marca se escribe antes de preguntar al servidor; la recogida viene después y solo si acepta.
+        try w.writeAll("  PIDIÓ PERMISO  La app le preguntó al servidor si podía hacer la revisión, o lo intentó.\n                 Eso pasa antes de recoger nada: no prueba que recogiera ni enviara datos.\n");
+        if (f.en_registro > 0) try w.writeAll("                 Los registros anotan intentos fallidos, pero no dicen en qué paso fallaron.\n");
         return 1;
     }
     if (f.inicio == .ilegible or f.envio == .ilegible or f.ciegas > 0) {

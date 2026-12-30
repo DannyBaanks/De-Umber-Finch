@@ -130,7 +130,7 @@ $ de-umber-finch forense
   2026-12-23 12:08:40 -> 2026-12-30 12:30:18  19.56994.1: TRAE el módulo
 2. Marcas de ejecución
   ~/.config/Claude
-    Marca de inicio (umber-finch.json): no existe
+    Marca de permiso pedido (umber-finch.json): no existe
     Marca de informe aceptado (umber-finch-3.json): no existe
     Registros del 2026-09-23 al 2026-12-30: 0 mención(es)
     Interruptor remoto en la última copia guardada: apagado
@@ -142,7 +142,7 @@ $ de-umber-finch forense
 | Dice | Código | Significa |
 |---|---|---|
 | `ENVIADO` | 1 | El servidor aceptó al menos un informe |
-| `INICIADO` | 1 | Arrancó; no está probado que enviara el informe |
+| `PIDIÓ PERMISO` | 1 | La app preguntó al servidor, o lo intentó. No prueba que recogiera ni enviara datos |
 | `SIN SEÑALES` | 0 | No hay marcas. Buena señal, no garantía |
 | `SIN EXPOSICIÓN CONOCIDA` | 0 | Ninguna versión registrada en esas fechas trae rastros |
 | `NO CONCLUYENTE` | 3 | Hay algo que no pudo leer |
@@ -221,7 +221,7 @@ bash pruebas/revisar_version.sh VERSION CARPETA     # repite el análisis de un 
 bash pruebas/prueba_ventana.sh  CARPETA             # la ventana real, con clics, en una pantalla virtual
 bash pruebas/prueba_instalar.sh CARPETA             # instala y desinstala dentro de una jaula
 bash pruebas/prueba.sh APP_ASAR CARPETA             # bloqueo y restauración sobre una copia de tu app.asar
-node pruebas/sintetico.cjs LANZADOR.js [--rechazar] # el lanzador real contra un servidor falso
+node pruebas/sintetico.cjs LANZADOR.js [--rechazar | --sin-permiso] # el lanzador real contra un servidor falso
 ```
 
 `pruebas/juez.py` revisa los paquetes sin usar nada del código Zig. El lanzador no se incluye: es código de Anthropic. Se extrae de tu propia copia

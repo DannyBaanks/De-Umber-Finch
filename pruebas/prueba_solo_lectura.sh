@@ -25,7 +25,7 @@ if [ -d "$app" ]; then
   mirar observar observar; mirar forense forense
   foto "$app" > "$t/a1"
   for o in observar forense; do
-    dice "$o terminó y dio un resultado" "$([ -s "$t/$o.traza" ] && grep -qE 'LIMPIO|PRESENTE|BLOQUEADO|PERMITIDO|DUDOSO|SEÑALES|INICIADO|ENVIADO|EXPOSICIÓN|CONCLUYENTE' "$t/$o.txt" && echo si)" si
+    dice "$o terminó y dio un resultado" "$([ -s "$t/$o.traza" ] && grep -qE 'LIMPIO|PRESENTE|BLOQUEADO|PERMITIDO|DUDOSO|SEÑALES|PERMISO|ENVIADO|EXPOSICIÓN|CONCLUYENTE' "$t/$o.txt" && echo si)" si
     dice "$o no abre nada para escribir" "$(escribe "$o")" 0
     dice "$o no usa la red" "$(red "$o")" 0
   done

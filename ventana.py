@@ -17,7 +17,7 @@ button.bien { background-color: @success_bg_color; color: @success_fg_color; }
 PIE = "Quitar vacía el módulo y apaga su interruptor. Se puede deshacer. Tu chat sigue igual."
 SEÑALES = {
     "ENVIADO": "Se ejecutó aquí y envió al menos un informe.",
-    "INICIADO": "Arrancó aquí. No está probado que enviara algo.",
+    "PIDIÓ PERMISO": "Pidió permiso al servidor. Eso no prueba que recogiera datos.",
     "SIN SEÑALES": "No hay señales de que se ejecutara aquí.",
     "SIN EXPOSICIÓN CONOCIDA": "Tus versiones de esas fechas no lo traían.",
     "NO CONCLUYENTE": "No pude saber si se ejecutó: faltó leer algo.",

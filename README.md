@@ -4,7 +4,7 @@ Un botón para Linux. **Escanear:** te dice si tu Claude Desktop trae Umber Finc
 
 ![La ventana de De-Umber Finch: escanear, quitar y quitado](docs/capturas/ventana.png)
 
-> **Qué es Umber Finch.** Un módulo cifrado que Claude Desktop traía para detectar fraude. Anthropic [reconoció la prueba](https://support.claude.com/en/articles/19289096-removing-a-fraud-prevention-test-from-claude): corrió del 15 al 27 de diciembre de 2026 en menos del 10 % de las cuentas personales, y la está retirando. **Tener el archivo no significa que se haya ejecutado.**
+> **Qué es Umber Finch.** Un módulo cifrado que Claude Desktop traía para detectar fraude. Anthropic [reconoció la prueba](https://support.claude.com/en/articles/19289096-removing-a-fraud-prevention-test-from-claude): corrió del 15 al 27 de diciembre de 2026 en menos del 10 % de las cuentas personales. Dice que ya la apagó y que está borrando los datos. **Tener el archivo no significa que se haya ejecutado.**
 
 ## Instalar
 
@@ -38,7 +38,7 @@ Huellas SHA-256, fechas y origen de cada paquete: [docs/versiones.tsv](docs/vers
 | Resultado | Qué significa |
 |---|---|
 | **Envió un informe** | Hay una marca que solo se escribe cuando el servidor lo acepta |
-| **Arrancó** | Llegó a preparar el envío. No está probado que enviara algo |
+| **Pidió permiso** | La app le preguntó al servidor si podía revisar tu equipo. Eso pasa antes de recoger nada, así que no prueba que recogiera datos |
 | **Sin señales** | No hay marcas. Es buena señal, no una garantía |
 
 **Ver detalles** muestra todo, con tu carpeta personal cambiada por `~` y sin datos de tu cuenta, para que puedas compartirlo.
@@ -64,6 +64,7 @@ Huellas SHA-256, fechas y origen de cada paquete: [docs/versiones.tsv](docs/vers
 - Escanear no escribe nada y no usa la red. Compruébalo en tu PC: `bash pruebas/prueba_solo_lectura.sh /tmp/prueba`.
 - Quitar cambia tres archivos internos de `app.asar` y guarda los originales. Antes de escribir comprueba que el resultado sea el esperado, y anota un recibo.
 - `dpkg --verify claude-desktop` marcará `app.asar` como modificado. Es verdad: lo modificaste tú.
+- También publicamos [los errores que hemos corregido](docs/HALLAZGOS.md#errores-nuestros).
 - Comandos, pruebas y detalles: [docs/GUIA.md](docs/GUIA.md).
 
 ## In English
